@@ -4,7 +4,8 @@ package com.tikiyot.vfm;
 // למצב של לפני חודש — זה נשמע לך שימושי? רק במצב שכל הדיסק נמחק." · "תיפתח רשימה חדשה בשם האופן והתאריך השחזור, ולשם ישוחזר
 // כל הגיבוי של האופן. וצריך אפשרות להעתיק מאופן לאופן כל חלק נצרך. וכך שתי ציפורים במכה אחת" (במקום סל לרשימות) · "ורק לשם.
 // גם אם אופן שלם נמחק — משחזרים לאופן שחזור, ומשם יעתיק להיכן שרוצה."
-// אחראי: להחזיר גיבוי אחד של אופן לרשימה חדשה באופן "שחזור" — עותק עצמאי של כל מה שהיה באופן (DbMore.copyAcross).
+// מבנה 312 (המשתמש, 28.11.2026): לא אופן חדש — הרשימה הידנית "שחזור" שבאופן "שמור לתוכנה".
+// אחראי: להחזיר גיבוי אחד של אופן לרשימה חדשה בתוך הרשימה "שחזור" — עותק עצמאי של כל מה שהיה באופן (DbMore.copyAcross).
 // אסור לו: לשנות את האופן שהגיבוי שלו (לא נפתח בכלל) ואת קובץ הגיבוי (נקרא מעותק זמני); מסכים.
 
 import java.io.File;
@@ -16,8 +17,18 @@ final class DbRestore {
 
     private DbRestore() { }
 
-    /** האופן שאליו חוזר כל גיבוי. אופן רגיל לכל דבר — נוצר בפעם הראשונה. */
-    static final String MODE = "שחזור";  // בכונן
+    /**
+     * לאן חוזר כל גיבוי. מבנה 312 (המשתמש, 28.11.2026: "תיקון משהו: לא אופן חדש שחזור, אלא בתוך אופן שמור לתוכנה רשימה ידנית
+     * שחזור, ולשם הכל ישוחזר"): האופן — "שמור לתוכנה" (קיים תמיד), והרשימה הידנית LIST שבבית שלו — נוצרת בפעם הראשונה.
+     */
+    static final String MODE = Db.MENUS_MODE, LIST = Words.DbCmd.RESTORE_LIST;
+
+    /** הרשימה "שחזור" שבבית של האופן; make — ליצור כשאין. 0 — אין. */
+    static long root(Store t, boolean make) {
+        long home = DbPaths.home(t);
+        for (Store.Member m : t.members(home)) if (m.item.type == Store.LIST && m.item.name.equals(LIST)) return m.item.id;
+        return make ? Lists.newList(t, home, LIST) : 0;
+    }
 
     static final class Res {
         final boolean ok;
@@ -58,18 +69,18 @@ final class DbRestore {
      * מחיקת רשימה; עותק של המסד לפני). אין אופן "שחזור" או אין רשימה כזו — בלי שינוי, ואינו כישלון (ניקוי שאפשר להריץ שוב).
      */
     static Res drop(android.content.Context c, final String name) {
-        if (!Db.dbModes(c).contains(MODE)) return new Res(true, Words.DbCmd.restoreDropNone(name, MODE), null, 0);
+        if (!Db.dbModes(c).contains(MODE)) return new Res(true, Words.DbCmd.restoreDropNone(name, LIST), null, 0);
         try {
             return Db.write(c, MODE, Backups.OP_DELETE, new Db.Use<Res>() {
                 @Override
                 public Res run(SqlStore t) {
-                    long home = DbPaths.home(t);
-                    for (Store.Member m : t.members(home)) {
+                    long home = root(t, false);
+                    if (home != 0) for (Store.Member m : t.members(home)) {
                         if (m.item.type != Store.LIST || !m.item.name.equals(name)) continue;
                         Lists.removeFrom(t, home, m.item.id);
-                        return new Res(true, Words.DbCmd.restoreDropped(name, MODE), name, 1);
+                        return new Res(true, Words.DbCmd.restoreDropped(name, LIST), name, 1);
                     }
-                    return new Res(true, Words.DbCmd.restoreDropNone(name, MODE), null, 0);
+                    return new Res(true, Words.DbCmd.restoreDropNone(name, LIST), null, 0);
                 }
             });
         } catch (Throwable t) {
@@ -100,7 +111,7 @@ final class DbRestore {
             return Db.write(c, MODE, null, new Db.Use<Res>() {
                 @Override
                 public Res run(SqlStore t) {
-                    long home = DbPaths.home(t);
+                    long home = root(t, true);
                     String name = DbMore.freeName(t, home, Store.LIST, as != null ? as : listName(srcMode, e.time()));
                     long into = Lists.newList(t, home, name);
                     int n = 0;
@@ -111,7 +122,7 @@ final class DbRestore {
                         for (Store.Item l : from.lists()) if (from.listsOf(l.id).isEmpty()) n += DbMore.copyAcross(from, l.id, t, into);
                         for (Store.Item l : from.smarts()) if (from.listsOf(l.id).isEmpty()) n += DbMore.copyAcross(from, l.id, t, into);
                     }
-                    return new Res(true, Words.DbCmd.restoreBkDone(srcMode, Db.when(e), MODE, name, n), name, n);
+                    return new Res(true, Words.DbCmd.restoreBkDone(srcMode, Db.when(e), MODE, LIST, name, n), name, n);
                 }
             });
         } catch (Throwable t) {

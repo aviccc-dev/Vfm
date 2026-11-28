@@ -2602,40 +2602,42 @@ public final class Words {
             return names.size() == 1 ? " · עודכן קובץ פקודות אחד שפונה לרשימה: " + sb : " · עודכנו " + names.size() + " קובצי פקודות שפונים לרשימה: " + sb;
         }
 
-        /** מבנה 310: הפקודות של ההחזרה מגיבוי. */
+        /** מבנה 310, 312: הפקודות של ההחזרה מגיבוי. הכול חוזר לרשימה הידנית RESTORE_LIST שבאופן "שמור לתוכנה". */
+        public static final String RESTORE_LIST = "שחזור";  // בכונן
         public static final String N_RESTORE_BK = "שחזר גיבוי", N_RESTORE_DROP = "בטל שחזור",  // תחביר
-                W_RESTORE_BK = "מחזיר גיבוי של אופן לרשימה חדשה באופן \"שחזור\" — כל מה שהיה באופן, בשם האופן והתאריך של הגיבוי. "
-                        + "האופן עצמו והגיבוי לא משתנים; משם מעתיקים מה שצריך. אחרי שם האופן אפשר לכתוב שם אחר לרשימה, ואחריו את קובץ הגיבוי "
-                        + "(בלי — האחרון התקין)",
+                W_RESTORE_BK = "מחזיר גיבוי של אופן לרשימה חדשה בתוך הרשימה \"שחזור\" שבאופן \"שמור לתוכנה\" — כל מה שהיה באופן, בשם האופן "
+                        + "והתאריך של הגיבוי. האופן עצמו והגיבוי לא משתנים; משם מעתיקים מה שצריך. אחרי שם האופן אפשר לכתוב שם אחר לרשימה, "
+                        + "ואחריו את קובץ הגיבוי (בלי — האחרון התקין)",
                 H_RESTORE_BK = "האופן שהגיבוי שלו",
                 RESTORE_BK_USAGE = "צורה: שחזר גיבוי \"<אופן>\" [\"<שם הרשימה>\" [\"<קובץ הגיבוי>\"]]",
-                W_RESTORE_DROP = "מוציא רשימה שחזרה מגיבוי מהאופן \"שחזור\" — לגמרי, עם מה שרק שלה (עותק של המסד לפני). הגיבוי עצמו נשאר",
-                P_RESTORE_LIST = "שם הרשימה", H_RESTORE_DROP = "הרשימה שבאופן \"שחזור\"",
+                W_RESTORE_DROP = "מוציא רשימה שחזרה מגיבוי מהרשימה \"שחזור\" (באופן \"שמור לתוכנה\") — לגמרי, עם מה שרק שלה (עותק של המסד "
+                        + "לפני). הגיבוי עצמו נשאר",
+                P_RESTORE_LIST = "שם הרשימה", H_RESTORE_DROP = "הרשימה שבתוך \"שחזור\"",
                 RESTORE_DROP_USAGE = "צורה: בטל שחזור \"<שם הרשימה>\"";
 
         public static String restoreBkBadName(String name) {
             return "\"" + name + "\" אינו שם של רשימה";
         }
 
-        public static String restoreBkWill(String mode, String to) {
-            return "הגיבוי של \"" + mode + "\" יוחזר לרשימה חדשה באופן \"" + to + "\"";
+        public static String restoreBkWill(String mode, String list, String in) {
+            return "הגיבוי של \"" + mode + "\" יוחזר לרשימה חדשה בתוך \"" + list + "\" (באופן \"" + in + "\")";
         }
 
-        public static String restoreDropWill(String name, String in) {
-            return "הרשימה \"" + name + "\" תצא מהאופן \"" + in + "\" — לגמרי";
+        public static String restoreDropWill(String name, String list) {
+            return "הרשימה \"" + name + "\" תצא מ\"" + list + "\" — לגמרי";
         }
 
-        public static String restoreDropped(String name, String in) {
-            return "הרשימה \"" + name + "\" יצאה מהאופן \"" + in + "\"";
+        public static String restoreDropped(String name, String list) {
+            return "הרשימה \"" + name + "\" יצאה מ\"" + list + "\"";
         }
 
-        public static String restoreDropNone(String name, String in) {
-            return "אין רשימה \"" + name + "\" באופן \"" + in + "\" — בלי שינוי";
+        public static String restoreDropNone(String name, String list) {
+            return "אין רשימה \"" + name + "\" בתוך \"" + list + "\" — בלי שינוי";
         }
 
-        /** מבנה 309: גיבוי של אופן חוזר לרשימה חדשה באופן "שחזור" (DbRestore). */
+        /** מבנה 309: גיבוי של אופן חוזר לרשימה חדשה (DbRestore). */
         public static final String RESTORE_BK_TEXT = "גיבוי טקסט אינו חוזר לרשימה — לבחור עותק של המסד (‎.db)",
-                RESTORE_BK_NO_MODE = "האופן \"שחזור\" לא נפתח — הגיבוי לא הוחזר";
+                RESTORE_BK_NO_MODE = "האופן \"שמור לתוכנה\" לא נפתח — הגיבוי לא הוחזר";
 
         public static String restoreBkNone(String mode) {
             return "אין גיבוי תקין של האופן \"" + mode + "\"";
@@ -2649,8 +2651,8 @@ public final class Words {
             return "הגיבוי \"" + name + "\" אינו תקין — לא הוחזר";
         }
 
-        public static String restoreBkDone(String mode, String when, String to, String list, int n) {
-            return "הגיבוי של \"" + mode + "\" מ־" + when + " הוחזר לאופן \"" + to + "\", לרשימה \"" + list + "\" (" + n
+        public static String restoreBkDone(String mode, String when, String to, String list, String name, int n) {
+            return "הגיבוי של \"" + mode + "\" מ־" + when + " הוחזר לרשימה \"" + name + "\", בתוך \"" + list + "\" שבאופן \"" + to + "\" (" + n
                     + " פריטים). האופן \"" + mode + "\" והגיבוי לא השתנו";
         }
 
@@ -2905,9 +2907,9 @@ public final class Words {
         /** מבנה 311: נגיעה בגיבוי — מחזירה אותו לרשימה חדשה באופן "שחזור". */
         public static final String RESTORE_TO_LIST = "להחזיר", RESTORE_TO_LIST_WAIT = "מחזיר את הגיבוי לרשימה חדשה…";
 
-        public static String restoreToListAsk(String mode, String when, String to) {
-            return "להחזיר את הגיבוי של \"" + mode + "\" מ־" + when + "?\n\nהוא יחזור לרשימה חדשה באופן \"" + to + "\", ומשם אפשר להעתיק מה שצריך. "
-                    + "האופן \"" + mode + "\" לא ישתנה.";
+        public static String restoreToListAsk(String mode, String when, String list, String to) {
+            return "להחזיר את הגיבוי של \"" + mode + "\" מ־" + when + "?\n\nהוא יחזור לרשימה חדשה בתוך \"" + list + "\" שבאופן \"" + to
+                    + "\", ומשם אפשר להעתיק מה שצריך. האופן \"" + mode + "\" לא ישתנה.";
         }
         public static final String RESTORE_BUILDING = "בונה מסד מהגיבוי ובודק אותו. המסד הנוכחי עוד לא משתנה…";
         public static final String RESTORE_YES = "♻️ שחזור";

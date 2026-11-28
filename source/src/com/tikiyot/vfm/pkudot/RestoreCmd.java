@@ -2,8 +2,8 @@ package com.tikiyot.vfm;
 
 // מבנה 310 (המשתמש, 25.11.2026: "גיבוי יחזור רק לאופן שחזור… תיפתח רשימה חדשה בשם האופן והתאריך" · על הבדיקה: "ומה הבעיה
 // שהבדיקה גם תמחק אותה. ועל הדרך תוסיף בפקודה מחיקה סופית"): שתי שורות —
-//   שחזר גיבוי "<אופן>" ["<שם הרשימה>" ["<קובץ הגיבוי>"]]   — הגיבוי (האחרון התקין, או הקובץ בשם הזה) לרשימה חדשה באופן "שחזור"
-//   בטל שחזור "<שם הרשימה>"                                  — הרשימה הזו יוצאת מהאופן "שחזור", לגמרי (עותק של המסד לפני)
+//   שחזר גיבוי "<אופן>" ["<שם הרשימה>" ["<קובץ הגיבוי>"]]   — הגיבוי (האחרון התקין, או הקובץ בשם הזה) לרשימה חדשה בתוך "שחזור" (באופן "שמור לתוכנה" — מבנה 312)
+//   בטל שחזור "<שם הרשימה>"                                  — הרשימה הזו יוצאת מהרשימה "שחזור", לגמרי (עותק של המסד לפני)
 // אחראי: לתכנן את השורות. אסור לו: להריץ; הפעולה עצמה — בחומר (DbRestore).
 
 import java.util.List;
@@ -22,7 +22,7 @@ final class RestoreCmd {
         if (!name.isEmpty() && !name.equals(Names.cleanName(name))) { s.error = Words.DbCmd.restoreBkBadName(name); return; }
         s.target = DbRestore.MODE;
         sim.dbs.remove(DbRestore.MODE);                                       // מה שההדמיה החזיקה מהאופן הזה — כבר לא תקף
-        s.describe = Words.DbCmd.restoreBkWill(mode, DbRestore.MODE);
+        s.describe = Words.DbCmd.restoreBkWill(mode, DbRestore.LIST, DbRestore.MODE);
         s.op = new ListCmd.Op() {                                             // יש גיבוי או אין — בהרצה: שורה קודמת יכולה ליצור אותו
             @Override public String run(Library lib) {
                 DbRestore.Res r = DbRestore.toList(Db.app, mode, file.isEmpty() ? null : file, name.isEmpty() ? null : name, Reserved.FILES);
@@ -38,7 +38,7 @@ final class RestoreCmd {
         final String name = Verbs.withVars(tk.get(1).trim(), vars);
         s.target = DbRestore.MODE;
         sim.dbs.remove(DbRestore.MODE);
-        s.describe = Words.DbCmd.restoreDropWill(name, DbRestore.MODE);
+        s.describe = Words.DbCmd.restoreDropWill(name, DbRestore.LIST);
         s.op = new ListCmd.Op() {
             @Override public String run(Library lib) {
                 DbRestore.Res r = DbRestore.drop(Db.app, name);

@@ -656,7 +656,7 @@ public class DbScreen extends Activity {
         }
         final Library lib = Library.get(this);
         final String m = mode;
-        new AlertDialog.Builder(this).setMessage(Words.Db.restoreToListAsk(m, when(e), DbRestore.MODE))
+        new AlertDialog.Builder(this).setMessage(Words.Db.restoreToListAsk(m, when(e), DbRestore.LIST, DbRestore.MODE))
                 .setPositiveButton(Words.Db.RESTORE_TO_LIST, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {

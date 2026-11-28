@@ -1872,19 +1872,21 @@ final class DbCmdTests {
                             none309 = DbRestore.toList(Db.app, "אין אופן 309", null, Reserved.FILES),
                             wrong309 = DbRestore.toList(Db.app, m282, "אין גיבוי כזה.db", Reserved.FILES);
                     final String[] in309 = {""};
+                    final boolean[] deep312 = {false};                             // מבנה 312: התפריטים אינם עוברים על מה שחזר
                     if (r309.ok) Db.read(Db.app, DbRestore.MODE, new Db.Use<Void>() {
                         @Override public Void run(SqlStore st) {
-                            DbScope.Res all = DbScope.in(st, DbRestore.MODE, java.util.Arrays.asList(r309.list));
+                            DbScope.Res all = DbScope.in(st, DbRestore.MODE, java.util.Arrays.asList(DbRestore.LIST, r309.list));
                             n309[2] = all.error != null ? -1 : all.files.size();
-                            long id = DbPaths.find(st, DbRestore.MODE, java.util.Arrays.asList(r309.list));
+                            long id = DbPaths.find(st, DbRestore.MODE, java.util.Arrays.asList(DbRestore.LIST, r309.list));
                             for (Store.Member m : st.members(id)) in309[0] += m.item.name + ",";
+                            for (String k : Menus.tree(st, DbRestore.MODE).ids.keySet()) if (k.contains(r309.list)) deep312[0] = true;
                             return null;
                         }
                     });
                     Db.read(Db.app, m282, new Db.Use<Void>() {
                         @Override public Void run(SqlStore st) { n309[3] = st.lists().size(); return null; }
                     });
-                    o.check("מבנה 309: גיבוי של אופן חוזר לרשימה חדשה באופן \"שחזור\" (" + r309.text + "); בתוכה מה שהיה (" + in309[0] + " " + n309[2]
+                    o.check("מבנה 309, 312: גיבוי של אופן חוזר לרשימה חדשה בתוך \"שחזור\" שבאופן \"שמור לתוכנה\" (" + r309.text + "); בתוכה מה שהיה (" + in309[0] + " " + n309[2]
                                     + " קבצים מתוך " + n309[1] + "); פעם שנייה — רשימה נוספת (" + again309.list + "); האופן והגיבוי לא השתנו; בלי גיבוי — נאמר ("
                                     + none309.text + " · " + wrong309.text + ")",
                             e309 != null && r309.ok && r309.items > 0 && r309.list.equals(DbRestore.listName(m282, e309.time()))
@@ -1894,20 +1896,21 @@ final class DbCmdTests {
                                     && r309.text.contains(DbRestore.MODE) && r309.text.contains(r309.list)
                                     && !none309.ok && none309.text.equals(Words.DbCmd.restoreBkNone("אין אופן 309"))
                                     && !wrong309.ok && wrong309.text.equals(Words.DbCmd.restoreBkNoSuch(m282, "אין גיבוי כזה.db"))
-                                    && DbRestore.MODE.equals("שחזור"));
+                                    && r309.text.contains("בתוך \"שחזור\" שבאופן \"שמור לתוכנה\"")
+                                    && DbRestore.LIST.equals("שחזור") && DbRestore.MODE.equals(Db.MENUS_MODE));   // מבנה 312
                     // מבנה 310 (המשתמש: "ומה הבעיה שהבדיקה גם תמחק אותה. ועל הדרך תוסיף בפקודה מחיקה סופית"): שתי הפקודות
                     String s310 = String.valueOf(go("המשך ()\nשחזר גיבוי \"" + m282 + "\" \"שם 310\"\nודא אופן \"" + DbRestore.MODE + "\" קיים\n"
                             + "בטל שחזור \"שם 310\"\nבטל שחזור \"שם 310\"\nשחזר גיבוי \"אין אופן 310\"\n", here, vars, lib));
                     final boolean[] left310 = {true};
                     Db.read(Db.app, DbRestore.MODE, new Db.Use<Void>() {
                         @Override public Void run(SqlStore st) {
-                            left310[0] = DbPaths.find(st, DbRestore.MODE, java.util.Arrays.asList("שם 310")) != 0;
+                            left310[0] = DbPaths.find(st, DbRestore.MODE, java.util.Arrays.asList(DbRestore.LIST, "שם 310")) != 0;
                             return null;
                         }
                     });
                     o.check("מבנה 310: \"שחזר גיבוי\" (בשם שנכתב) ו\"בטל שחזור\" (פעם שנייה — בלי שינוי, לא כישלון); בלי גיבוי — נאמר; צורה שגויה — נעצרת בתכנון " + s310,
-                            s310.contains("לרשימה \"שם 310\"") && s310.contains(Words.DbCmd.restoreDropped("שם 310", DbRestore.MODE))
-                                    && s310.contains(Words.DbCmd.restoreDropNone("שם 310", DbRestore.MODE)) && s310.contains(Words.DbCmd.restoreBkNone("אין אופן 310"))
+                            s310.contains("לרשימה \"שם 310\"") && s310.contains(Words.DbCmd.restoreDropped("שם 310", DbRestore.LIST))
+                                    && s310.contains(Words.DbCmd.restoreDropNone("שם 310", DbRestore.LIST)) && s310.contains(Words.DbCmd.restoreBkNone("אין אופן 310"))
                                     && !left310[0] && Batch.plan("שחזר גיבוי\n", here, vars, lib).blocked() && Batch.plan("בטל שחזור\n", here, vars, lib).blocked()
                                     && Batch.plan("שחזר גיבוי \"א\" \"ב/ג\"\n", here, vars, lib).blocked()
                                     && !Batch.plan("שחזר גיבוי \"א\" \"ב\" \"יומי 2026-11-24.db\"\n", here, vars, lib).blocked()
@@ -1922,8 +1925,24 @@ final class DbCmdTests {
                             a311.error() == null && s311.contains("לרשימה \"" + r309.list + " (3)\"") && s311.contains("לא השתנו")
                                     && ds311.contains("restoreToList(all.get(i), states[i]);") && ds311.contains("Manager.onRestoreBackup(m, e.name,")
                                     && !ds311.contains("DbRestore.toList") && !ds311.contains("DbRestore.drop")
-                                    && Words.Db.restoreToListAsk("א", "ב", "ג").contains("האופן \"א\" לא ישתנה"));
-                    go("המשך ()\nבטל אופן \"" + DbRestore.MODE + "\"\n", here, vars, lib);
+                                    && Words.Db.restoreToListAsk("א", "ב", "ג", "ד").contains("האופן \"א\" לא ישתנה")
+                                    && Words.Db.restoreToListAsk("א", "ב", "ג", "ד").contains("בתוך \"ג\" שבאופן \"ד\""));
+                    // מבנה 312: הניקוי — "בטל שחזור" לכל מה שחזר (האופן "שמור לתוכנה" נשאר, כמובן); והרשימה "שחזור" נשארת, ריקה
+                    String c312 = String.valueOf(go("המשך ()\nבטל שחזור \"" + r309.list + "\"\nבטל שחזור \"" + r309.list + " (2)\"\nבטל שחזור \""
+                            + r309.list + " (3)\"\n", here, vars, lib));
+                    final int[] left312 = {-1, 0};
+                    Db.read(Db.app, DbRestore.MODE, new Db.Use<Void>() {
+                        @Override public Void run(SqlStore st) {
+                            long root = DbRestore.root(st, false);
+                            left312[0] = root == 0 ? -1 : st.members(root).size();
+                            left312[1] = DbPaths.find(st, DbRestore.MODE, java.util.Arrays.asList(DbRestore.LIST)) == root ? 1 : 0;
+                            return null;
+                        }
+                    });
+                    o.check("מבנה 312 (המשתמש, 28.11.2026: \"לא אופן חדש שחזור, אלא בתוך אופן שמור לתוכנה רשימה ידנית שחזור\"): הכול חזר לרשימה "
+                                    + "\"שחזור\" שבבית של \"שמור לתוכנה\", ואין אופן בשם \"שחזור\"; התפריטים אינם עוברים על מה שחזר; אחרי \"בטל שחזור\" לכולם — היא ריקה (" + left312[0] + ")",
+                            left312[0] == 0 && left312[1] == 1 && !Db.dbModes(Db.app).contains("שחזור") && !deep312[0]
+                                    && c312.contains(Words.DbCmd.restoreDropped(r309.list + " (3)", DbRestore.LIST)));
                 }
                 go("המשך ()\nבטל אופן \"" + m282 + "\"\n", here, vars, lib);
             }

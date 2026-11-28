@@ -115,6 +115,8 @@ final class Menus {
         for (DbMore.Entry e : DbMore.menu(s, id)) {
             out.add(new Item(e, t.mode, id, here));
             if (e.kind != DbMore.E_LIST) continue;
+            // מבנה 312: "שחזור" שבבית של אופן התפריטים מחזיקה אופנים שלמים שחזרו מגיבוי — אינה תפריט, ולא עוברים עליה בכל ציור
+            if (path.isEmpty() && Db.MENUS_MODE.equals(t.mode) && DbRestore.LIST.equals(e.label)) continue;
             List<String> p = new ArrayList<String>(path);
             p.add(e.label);
             walk(s, t, e.id, p, chain);
