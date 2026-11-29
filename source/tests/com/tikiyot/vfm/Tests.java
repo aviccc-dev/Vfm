@@ -2855,7 +2855,7 @@ public final class Tests {
         check("מבנה 58: שם של עותק לפני עריכה — נקרא חזרה", p58 != null && Backups.BEFORE.equals(p58.kind) && Backups.OP_EDIT.equals(p58.op));
         // מבנה 59: אופן שבוטל — הגיבויים שלו לסל. הנוסח אומר זאת; וכל מה שקבוצה בתוסף האבחון "צריכה" — התוכנה מצהירה שהיא יודעת
         check("מבנה 59: ההודעה אחרי ביטול — הגיבויים בסל, ואיך חוזרים", Words.DbCmd.dropModeDone("א", true, true).contains("הגיבויים שלו — בסל")
-                && Words.DbCmd.dropModeDone("א", true, true).contains("צור אופן") && !Words.DbCmd.dropModeDone("א", false, false).contains("גיבוי"));
+                && Words.DbCmd.dropModeDone("א", true, true).contains("שחזר גיבוי") && !Words.DbCmd.dropModeDone("א", false, false).contains("גיבוי"));   // מבנה 316: חוזרים ב"שחזר גיבוי", לרשימה "שחזור"
         check("מבנה 59: אופן שכבר אינו — נאמר מה קרה לגיבויים שנשארו", Words.DbCmd.dropModeLeft("א", true).contains("עברו לסל")
                 && Words.DbCmd.dropModeLeft("א", false).contains("לא עברו"));
         try {

@@ -112,6 +112,54 @@ final class ModeCmds {
     }
 
     /**
+     * מבנה 321 (המשתמש, 29.11.2026: "וגם שינוי שם ומחיקה של אופן"): עדכן אופן "<שם>" /שם:"<חדש>" — המסד, תיקיית הגיבויים ותיקיית
+     * ההגדרות של האופן עוברים לשם החדש (Db.renameMode — הכול או כלום). לא: "שמור לתוכנה"; אופן שפתוח עכשיו (או שהקובץ עובד בו);
+     * שם שיש לו מסד, גיבויים או תיקיית הגדרות. מה שפונה לאופן בשמו (תנאי "רשימה:" בחכמות, "אופן …" בקובצי פקודות) — אינו מתעדכן כאן.
+     */
+    static void planRename(final Batch.Step s, String rawOld, String rawNew, Sim sim) {
+        final String old = rawOld == null ? "" : rawOld.trim(), name = rawNew == null ? "" : rawNew.trim();
+        if (!DbVerbs.active()) { s.error = Words.DbCmd.VERIFY_DB_ONLY; return; }
+        if (name.isEmpty() || !name.equals(Names.cleanName(name).replaceAll("[:*?\"<>|\n\t]", " ").trim())) { s.error = Words.DbCmd.modeBadName(name); return; }
+        s.target = name;
+        if (!sim.hasMode(old)) { s.error = Words.DbCmd.noMode(old, sim.modes()); return; }
+        if (old.equals(Db.MENUS_MODE)) { s.error = Words.DbCmd.renModeSystem(old); return; }
+        if (old.equals(name)) { s.noop = true; s.describe = Words.DbCmd.renModeSame(old); return; }
+        if (sim.hasMode(name) || Db.modeState(Db.app, name) != Db.MODE_NEW || Modes.dirOf(name).exists()) { s.error = Words.DbCmd.renModeTaken(name); return; }
+        if (Db.inUse(old) || old.equals(sim.mode) || old.equals(Db.currentMode) || old.equals(Modes.current())) { s.error = Words.DbCmd.renModeOpen(old); return; }
+        Store had = sim.dbs.remove(old);
+        if (had == null && !sim.created.contains(old)) {
+            try {
+                had = Db.read(Db.app, old, new Db.Use<Store>() {
+                    @Override public Store run(SqlStore st) { return DbListCmd.copyOf(st); }
+                });
+            } catch (Throwable t) {
+                Log.e("ModeCmds.planRename", t);
+            }
+        }
+        if (had != null) sim.dbs.put(name, had);
+        sim.created.remove(old);
+        sim.dropped.add(old);
+        sim.dropped.remove(name);
+        sim.created.add(name);
+        s.describe = Words.DbCmd.renModeWill(old, name);
+        s.op = new ListCmd.Op() {
+            @Override public String run(Library lib) {
+                if (Db.inUse(old)) { DbListCmd.lastFailed = true; return Words.DbCmd.renModeOpen(old); }
+                try {
+                    String no = Db.renameMode(Db.app, old, name);
+                    if (no == null) return Words.DbCmd.renModeDone(old, name);
+                    DbListCmd.lastFailed = true;
+                    return Words.DbCmd.renModeFailed(old, no);
+                } catch (Throwable t) {
+                    Log.e("ModeCmds.rename", t);
+                    DbListCmd.lastFailed = true;
+                    return Words.DbCmd.renModeFailed(old, String.valueOf(t.getMessage()));
+                }
+            }
+        };
+    }
+
+    /**
      * מ0.45: "בטל אופן "<שם>"" (נבנה בשם "מחק אופן", שעדיין נקרא) — המסד של האופן נמחק (עם קובצי היומן שלו). יש בו משהו — גיבוי לפני (לא נשמר — לא נמחק).
      * לא: האופן הפתוח במסך, "שמור לתוכנה", והאופן שהקובץ עובד בו עכשיו. אין אופן כזה — בלי שינוי (ניקוי שאפשר להריץ שוב).
      * ההדמיה: "אופן" אחריו — שגיאה.

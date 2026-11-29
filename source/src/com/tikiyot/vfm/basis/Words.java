@@ -1808,7 +1808,7 @@ public final class Words {
             if (verb.equals("הרץ")) return "שימוש: הרץ <קובץ פקודות>";
             if (verb.equals("הוסף")) return "שימוש: הוסף מהכונן · הוסף מחיפוש";
             if (verb.equals("צור")) return "שימוש: צור רשימה <שם> · צור רשימה חכמה \"שם\" <תנאי> · צור פקודה · צור אופן \"שם\"";   // 1.22.5: גם צור פקודה; מ0.42: אופן
-            if (verb.equals("עדכן")) return "שימוש: עדכן רשימה חכמה \"שם\" <תנאי> · עדכן רשימה \"דרך\" /שם:\"חדש\" /צלמית:📁 /תיאור:\"…\" /למה:\"…\" /מקום:לראש (למעלה · למטה · לראש · לסוף) — מה שנכתב, משתנה";
+            if (verb.equals("עדכן")) return "שימוש: עדכן אופן \"שם\" /שם:\"חדש\" · עדכן רשימה חכמה \"שם\" <תנאי> · עדכן רשימה \"דרך\" /שם:\"חדש\" /צלמית:📁 /תיאור:\"…\" /למה:\"…\" /מקום:לראש (למעלה · למטה · לראש · לסוף) — מה שנכתב, משתנה";
             if (verb.equals("עצב")) return "שימוש: עצב \"אופן\\רשימה\\תת רשימה\" (הדרך מתחילה באופן; \"אופן\" לבד — הבית, ומעל כל הרשימות שלו) · עצב תוכנה — ואחריהם: /עיצוב:\"שם\" /טורים:3 /ריווח:8 /גודל-צלמית:55 /כתב-כותרת:15,מודגש"
                     + " /כתב-שם:16,רגיל,\"גופן\" /כתב-נתונים:11 /כתב-קבוצה:14,מודגש /כתב-תווית:9,רגיל /תווית:\"רשימה ידנית\"=\"סביבת עבודה\""
                     + " /סגנון:רשת /הצג-צלמית:לא /סביב-הצלמית:מסגרת /צבע-רקע-לפריט:כן /הצג-נתונים:לא /מקום-הנתונים:בצד /שורות-לשם:1 /התאם-למקום:כן /גודל-מזערי:10 /הצג-תווית:לא /מוסתר-חיוור:כן /צלמית-לצד-השם:כן /הצג-שם:לא (סביב הצלמית: בלי · מסגרת · \"ריבוע צבעוני\" · עיגול;"
@@ -2564,7 +2564,7 @@ public final class Words {
         public static String dropModeOpen(String n) { return "האופן \"" + n + "\" פתוח עכשיו — לא בוטל (לעבור לאופן אחר, ואז)"; }
         public static String dropModeSystem(String n) { return "\"" + n + "\" הוא של התוכנה — לא בוטל"; }
         public static String dropModeDone(String n, boolean backups, boolean folder) {
-            return "בוטל האופן \"" + n + "\"" + (backups ? " · הגיבויים שלו — בסל (שחזור שלהם מהסל, ואז \"צור אופן\" באותו שם — מחזיר אותו)" : "")
+            return "בוטל האופן \"" + n + "\"" + (backups ? " · הגיבויים שלו — בסל (אחרי שחזור שלהם מהסל — \"שחזר גיבוי\" מחזיר את מה שהיה לרשימה \"שחזור\")" : "")
                     + (folder ? " · תיקיית ההגדרות שלו — בסל" : "");
         }
         public static String dropModeFailed(String n, String why) { return "האופן \"" + n + "\" לא בוטל: " + why; }
@@ -2717,6 +2717,25 @@ public final class Words {
         public static String modeReturnWill(String n, String list) {
             return "ייווצר אופן חדש: \"" + n + "\", והגיבוי האחרון של אופן בשם הזה יוחזר לרשימה חדשה בתוך \"" + list + "\"";
         }
+
+        /** מבנה 321: עדכן אופן "<שם>" /שם:"<חדש>" — שינוי שם של אופן. */
+        public static String renModeWill(String a, String b) {
+            return "האופן \"" + a + "\" ייקרא \"" + b + "\" (המסד, הגיבויים וההגדרות שלו עוברים לשם החדש)";
+        }
+
+        public static String renModeDone(String a, String b) {
+            return "האופן \"" + a + "\" נקרא עכשיו \"" + b + "\"";
+        }
+
+        public static String renModeSame(String a) { return "האופן \"" + a + "\" כבר נקרא כך — אין מה לעשות"; }
+
+        public static String renModeTaken(String b) { return "השם \"" + b + "\" תפוס (יש אופן, גיבויים או הגדרות בשם הזה) — השם לא שונה"; }
+
+        public static String renModeOpen(String a) { return "האופן \"" + a + "\" פתוח עכשיו — השם לא שונה (לעבור לאופן אחר, ואז)"; }
+
+        public static String renModeSystem(String a) { return "\"" + a + "\" הוא של התוכנה — השם לא שונה"; }
+
+        public static String renModeFailed(String a, String why) { return "השם של האופן \"" + a + "\" לא שונה: " + why; }
 
         /** מבנה 317: "צור אופן" על אופן שהמסד שלו פגום. */
         public static String modeDamagedWill(String n, boolean back, String list) {

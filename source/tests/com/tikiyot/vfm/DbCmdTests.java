@@ -2121,6 +2121,29 @@ final class DbCmdTests {
                                         && Words.DbClipW.fromModeWill("א", 2, true).contains("יועברו"));
                         go("המשך ()\nבטל ידנית \"זזה 320\"\nבטל אופן \"" + m319 + "\"\n", here, vars, lib);
                     }
+                    // מבנה 321 (המשתמש, 29.11.2026: "וגם שינוי שם ומחיקה של אופן"): עדכן אופן "<שם>" /שם:"<חדש>"
+                    {
+                        final String a321 = "בדיקת 321", b321 = "בדיקת 321 — חדש";
+                        go("המשך ()\nצור אופן \"" + a321 + "\"\nאופן \"" + a321 + "\"\nצור רשימה \"נשארת 321\" /בלי-לפתוח\nגבה\nאופן \"" + m282 + "\"\n", here, vars, lib);
+                        int bk321 = Db.backupsOf(Db.app, a321).list().size();
+                        Batch.Plan p321 = Batch.plan("עדכן אופן \"" + a321 + "\" /שם:\"" + b321 + "\"\nאופן \"" + b321 + "\"\nודא ידנית \"נשארת 321\" קיימת\nאופן \"" + a321 + "\"\n", here, vars, lib);
+                        String s321 = String.valueOf(go("המשך ()\nעדכן אופן \"" + a321 + "\" /שם:\"" + b321 + "\"\nאופן \"" + b321 + "\"\nודא ידנית \"נשארת 321\" קיימת\nאופן \""
+                                + m282 + "\"\n", here, vars, lib));
+                        List<String> modes321 = Db.dbModes(Db.app);
+                        boolean moved321 = modes321.contains(b321) && !modes321.contains(a321) && Db.backupsOf(Db.app, b321).list().size() == bk321 && bk321 > 0
+                                && Db.backupsOf(Db.app, a321).list().isEmpty();
+                        o.check("מבנה 321: שינוי שם של אופן — המסד והגיבויים עוברים לשם החדש, והרשימות שלו איתו (" + s321 + "); בתכנון — השם הישן כבר איננו; "
+                                        + "שם תפוס, \"שמור לתוכנה\", אופן שהקובץ עובד בו, שם לא תקין — נעצרים בתכנון; אותו שם — אין מה לעשות",
+                                p321.errors == 1 && s321.contains(Words.DbCmd.renModeDone(a321, b321)) && bad(java.util.Arrays.asList(s321)).isEmpty() && moved321
+                                        && Batch.plan("עדכן אופן \"" + b321 + "\" /שם:\"" + m282 + "\"\n", here, vars, lib).blocked()
+                                        && Batch.plan("עדכן אופן \"" + Db.MENUS_MODE + "\" /שם:\"אחר 321\"\n", here, vars, lib).blocked()
+                                        && Batch.plan("אופן \"" + b321 + "\"\nעדכן אופן \"" + b321 + "\" /שם:\"אחר 321\"\n", here, vars, lib).blocked()
+                                        && Batch.plan("עדכן אופן \"" + b321 + "\" /שם:\"א:ב\"\n", here, vars, lib).blocked()
+                                        && Batch.plan("עדכן אופן \"" + b321 + "\"\n", here, vars, lib).blocked()
+                                        && Batch.plan("עדכן אופן \"אין אופן 321\" /שם:\"אחר 321\"\n", here, vars, lib).blocked()
+                                        && !Batch.plan("עדכן אופן \"" + b321 + "\" /שם:\"" + b321 + "\"\n", here, vars, lib).blocked());
+                        go("המשך ()\nבטל אופן \"" + b321 + "\"\n", here, vars, lib);
+                    }
                     // מבנה 312: הניקוי — "בטל שחזור" לכל מה שחזר (האופן "שמור לתוכנה" נשאר, כמובן); והרשימה "שחזור" נשארת, ריקה
                     String c312 = String.valueOf(go("המשך ()\nבטל שחזור \"" + r309.list + "\"\nבטל שחזור \"" + r309.list + " (2)\"\nבטל שחזור \""
                             + r309.list + " (3)\"\n", here, vars, lib));

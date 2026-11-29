@@ -287,6 +287,15 @@ final class Verbs {
                 if (c.arg.isEmpty() || (c.edit.isEmpty() && !picked) || (c.edit.containsKey(E_NAME) && c.edit.get(E_NAME).trim().isEmpty())
                         || (c.edit.containsKey(E_PLACE) && place(c.edit.get(E_PLACE)) < 0))
                     c.error = Words.Verb.usage(UPDATE);                          // שם ריק בשורה — שגיאה (ה4); מקום לא מוכר
+            } else if (c.verb.equals(UPDATE) && starts(rest, MODE_WORD)) {    // מבנה 321: עדכן אופן "<שם>" /שם:"<חדש>" — שינוי שם של אופן
+                c.kind = K_MODE;
+                c.edit = new java.util.LinkedHashMap<String, String>();
+                for (String w : Parse.tokens(after(rest, MODE_WORD))) {
+                    if (w.startsWith(SW_NAME)) c.edit.put(E_NAME, unquote(w.substring(SW_NAME.length())));
+                    else if (w.startsWith("/") || !c.arg.isEmpty()) c.error = Words.Verb.usage(UPDATE);
+                    else c.arg = unquote(w);
+                }
+                if (c.arg.isEmpty() || !c.edit.containsKey(E_NAME) || c.edit.get(E_NAME).trim().isEmpty()) c.error = Words.Verb.usage(UPDATE);
             } else if (c.verb.equals(CREATE) && starts(rest, MODE_WORD)) {    // מ0.42
                 c.kind = K_MODE;
                 c.arg = unquote(after(rest, MODE_WORD));

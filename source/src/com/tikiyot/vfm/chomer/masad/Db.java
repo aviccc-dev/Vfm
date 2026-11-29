@@ -284,6 +284,41 @@ final class Db {
         Log.i("מסד פגום נשמר בצד ויצא ממקומו: " + mode);
     }
 
+    /**
+     * מבנה 321: שינוי שם של אופן — המסד (עם קובצי היומן שלו), תיקיית הגיבויים ותיקיית ההגדרות עוברים לשם החדש; הכול או כלום (מה שעבר —
+     * חוזר, אם הבא נכשל). מי שקורא בדק: לא פתוח, והשם החדש פנוי. מחזיר null — נעשה; אחרת — מה לא עבר.
+     */
+    static String renameMode(android.content.Context c, String from, String to) throws java.io.IOException {
+        String no = Permit.check(Permit.DB, PERMIT_WRAPPERS);
+        if (no != null) throw new java.io.IOException(no);
+        File a = dbFile(c, from), b = dbFile(c, to);
+        File bkA = backupsDir(from), bkB = backupsDir(to), cfA = Modes.dirOf(from), cfB = Modes.dirOf(to);
+        if (!a.isFile()) return a.getName();
+        if (b.exists() || bkB.exists() || cfB.exists()) return to;
+        try {                                                                   // פתיחה וסגירה — היומן (wal) נכנס לקובץ לפני שהוא זז
+            write(c, from, null, new Use<Void>() {
+                @Override public Void run(SqlStore s) { return null; }
+            });
+        } catch (Exception e) {
+            throw new java.io.IOException(String.valueOf(e.getMessage()));
+        }
+        String[] tails = {"", "-wal", "-shm", "-journal"};
+        if (!a.renameTo(b)) return a.getName();
+        for (int i = 1; i < tails.length; i++) new File(a.getPath() + tails[i]).renameTo(new File(b.getPath() + tails[i]));
+        String failed = null;
+        boolean bk = false;
+        if (bkA.isDirectory() && !(bk = bkA.renameTo(bkB))) failed = bkA.getName();
+        if (failed == null && cfA.isDirectory() && !cfA.renameTo(cfB)) failed = Modes.DIR;
+        if (failed != null) {                                                   // חוזרים — שום דבר לא נשאר בחצי הדרך
+            if (bk) bkB.renameTo(bkA);
+            for (String t : tails) new File(b.getPath() + t).renameTo(new File(a.getPath() + t));
+            return failed;
+        }
+        if (from.equals(savedMode(c))) saveMode(c, to);
+        Log.i("אופן שינה שם: " + from + " ← " + to);
+        return null;
+    }
+
     /** מבנה 316: אופנים שנפתחו חדשים בזמן שנשארו להם גיבויים (setup) — עד שמישהו הציע להחזיר (פעם אחת). */
     private static final java.util.Set<String> LOST = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
 
