@@ -398,7 +398,7 @@ public final class Tests {
         check("מבנה 291: רשימה חכמה חדשה — בחלונית של החיפוש (פתוחה), ו\"💾 שמירה\" יוצרת אותה בתוך הרשימה שממנה באו, דרך המנהל; "
                         + "כפולים — אפשרות באותה בחירה; הלשוניות והטופס הנפרד ליצירה ולעריכה — יצאו",
                 vu291.contains("Func.byKind(Target.KIND_DUP)") && !vu291.contains("DbSmartForm.showNew(")
-                        && ss287.contains("DbVerbsUi.makeSmart(s, newMode, newIn, r,") && ss287.contains("boolean open = saves.isNew();")
+                        && ss287.contains("boolean open = saves.isNew();")
                         && !new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/rechivim/SearchTabs.java").exists()
                         && !read(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/rechivim/DbSmartForm.java")).contains("static void show("));
         // מבנה 314 (המשתמש, 29.11.2026: "ב — בהוספת רשימה חכמה לחלון המרכזי. רק בחיפוש נשאר כמו שזה כעת. התוכן אמור להיות לכאורה
@@ -415,13 +415,16 @@ public final class Tests {
                         && !sn314.contains("Db.write(") && !sn314.contains("Manager.")
                         && only290.contains("return SmartForm.written(parts, input.getText().toString());")
                         && SmartForm.written(null, " דוח ").equals("דוח") && Words.Find.chosen("שם", "").contains("רגילה"));
+        check("מבנה 315: \"רשימה חכמה חדשה\" במסך החיפוש ירדה (אין מי שקורא לה מאז 314) — רשימה חכמה נוצרת בטופס, או ב\"שמירה בשם\"",
+                !ss287.contains("EXTRA_NEW_MODE") && !ss287.contains("EXTRA_NEW_IN") && !ss287.contains("newMode") && !ss287.contains("saveNew(")
+                        && !ss287.contains("static void newSmart(") && ss287.contains("return smartId != 0 || pick;"));
         String lab292 = read(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/LabScreen.java"));
         check("מבנה 292: העורך מבקש תנאי לשורה \"צור רשימה חכמה\" — בחלונית של החיפוש (\"✓ לבחור\"): מחזיר שם, תנאי, מיון ותצוגה, בלי לשמור, "
                         + "והתנאי — בלי המקום ובלי להחליף את %כאן%; ביטול — בלי תשובה",
                 lab292.contains("startActivityForResult(SearchScreen.pick(LabScreen.this, name, cond, sort), REQ_SMART);") && !lab292.contains("DbSmartForm.ask(")
                         && lab292.contains("if (res != RESULT_OK || data == null) return;")
                         && ss287.contains("final String q = SmartLists.orAll(s.toSave());")
-                        && ss287.contains("s.setResult(android.app.Activity.RESULT_OK, r);") && ss287.contains("return (newMode != null && smartId == 0) || pick;"));
+                        && ss287.contains("s.setResult(android.app.Activity.RESULT_OK, r);") && ss287.contains("boolean isNew() {\n        return pick;\n    }"));
         String sf293 = read(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/rechivim/SmartForm.java")),
                 db293 = read(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/rechivim/DbSmartForm.java"));
         check("מבנה 293: הטופס הנפרד של רשימה חכמה יצא — אין חלון שני לאותן הגדרות; נשארו החלקים המשותפים (Parts) והשורה של החיפוש; "

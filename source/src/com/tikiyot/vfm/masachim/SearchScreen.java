@@ -42,7 +42,6 @@ public class SearchScreen extends Activity implements Clip.Holder, PlaceChip.Pla
     /** מבנה 287: רשימה חכמה של המסד — האופן והמספר שלה (כדי לשמור אליה מהחלונית). */
     static final String EXTRA_SMART_MODE = "smartMode", EXTRA_SMART_ID = "smartId";
     /** מבנה 291: רשימה חכמה חדשה — האופן והרשימה שבתוכה תיווצר ב"💾 שמירה". */
-    static final String EXTRA_NEW_MODE = "newMode", EXTRA_NEW_IN = "newIn";
 
     /**
      * מבנה 292: "לבחור" — העורך (דרך הגשר) מבקש תנאי לשורה "צור רשימה חכמה": אותה חלונית (פתוחה), ו"✓ לבחור" מחזיר את השם, התנאי,
@@ -58,15 +57,6 @@ public class SearchScreen extends Activity implements Clip.Holder, PlaceChip.Pla
         if (sort != null && !sort.trim().isEmpty()) i.putExtra(EXTRA_SORT, sort.trim());
         i.putExtra(EXTRA_TITLE, name == null || name.trim().isEmpty() ? Words.SMART_LIST : name.trim());
         return i;
-    }
-
-    /** מבנה 291: רשימה חכמה חדשה בתוך in — בחלונית של החיפוש (פתוחה), ו"💾 שמירה" יוצרת אותה. */
-    static void newSmart(Activity from, String mode, long in) {
-        android.content.Intent i = new android.content.Intent(from, SearchScreen.class);
-        i.putExtra(EXTRA_NEW_MODE, mode);
-        i.putExtra(EXTRA_NEW_IN, in);
-        i.putExtra(EXTRA_TITLE, Words.Find.NEW_SMART_TITLE);
-        from.startActivity(i);
     }
 
     /** מבנה 283: "פתח חיפוש" — מהמסך שעליו עומדים, עם המקום שלו. */

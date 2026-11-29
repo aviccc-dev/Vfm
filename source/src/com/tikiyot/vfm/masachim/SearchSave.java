@@ -9,9 +9,6 @@ final class SearchSave {
     /** מבנה 287: הרשימה החכמה שעל המסך (0 — אין): "💾 שמירה" כותב אליה את מה שבחלונית. */
     private String smartMode;
     private long smartId;
-    /** מבנה 291: רשימה חכמה חדשה — האופן והרשימה שבתוכה (newMode = null — לא חדשה). */
-    private String newMode;
-    private long newIn;
     /** מבנה 292: העורך מבקש תנאי — "✓ לבחור" מחזיר אותו, ולא שומר. */
     private boolean pick;
 
@@ -22,8 +19,6 @@ final class SearchSave {
     void read(android.content.Intent i) {
         smartMode = i.getStringExtra(SearchScreen.EXTRA_SMART_MODE);
         smartId = smartMode == null ? 0 : i.getLongExtra(SearchScreen.EXTRA_SMART_ID, 0);
-        newMode = i.getStringExtra(SearchScreen.EXTRA_NEW_MODE);
-        newIn = i.getLongExtra(SearchScreen.EXTRA_NEW_IN, 0);
         pick = i.getBooleanExtra(SearchScreen.EXTRA_PICK, false);
     }
 
@@ -31,19 +26,22 @@ final class SearchSave {
         return pick;
     }
 
-    /** על המסך רשימה חכמה של המסד, או חדשה — יש "💾 שמירה". */
+    /** על המסך רשימה חכמה של המסד, או שהעורך מבקש תנאי — יש "💾 שמירה" ("✓ לבחור"). */
     boolean onSmart() {
-        return smartId != 0 || newMode != null || pick;
+        return smartId != 0 || pick;
     }
 
-    /** מבנה 291: רשימה חכמה חדשה, שעוד לא נשמרה. */
+    /**
+     * מבנה 292: העורך מבקש תנאי — החלונית פתוחה, התנאים ראשונים (313). מבנה 315: "רשימה חכמה חדשה" במסך הזה ירדה — ➕ רשימה חכמה
+     * היא טופס (SmartNew, 314; המשתמש: "רק בחיפוש נשאר כמו שזה כעת").
+     */
     boolean isNew() {
-        return (newMode != null && smartId == 0) || pick;                  // מבנה 292: גם "לבחור" — החלונית פתוחה
+        return pick;
     }
 
     /** האופן שממנו נטענות התבניות: של הרשימה החכמה שעל המסך (או החדשה), אחרת — האופן הפתוח. */
     String mode() {
-        return smartMode != null ? smartMode : newMode != null ? newMode : Db.currentMode;
+        return smartMode != null ? smartMode : Db.currentMode;
     }
 
     /**
@@ -64,10 +62,6 @@ final class SearchSave {
             return;
         }
         final String q = SmartLists.orAll(s.toSave());                         // מבנה 294: ריק — כל הקבצים בכל הכוננים
-        if (isNew()) {
-            saveNew(q);
-            return;
-        }
         java.util.Map<String, String> props;
         try {
             props = Db.read(s, smartMode, new Db.Use<java.util.Map<String, String>>() {
@@ -107,37 +101,6 @@ final class SearchSave {
      * "שמירה בשם" — רשימה חכמה חדשה במסד, בבית של האופן הפתוח, עם התנאי, המיון והתצוגה שעל המסך.
      * מ0.29: עד כאן נשמרה "הגדרה נפוצה" בקובץ הראשי של המנוע הישן (ולכן לא הופיעה במסד).
      */
-    /**
-     * מבנה 291: רשימה חכמה חדשה — השם (נשאל), ונוצרת בתוך הרשימה שממנה באו, דרך המנהל (אותו "צור רשימה חכמה" של ➕ עד כאן;
-     * שם קיים — שואלים, מבנה 103). מכאן — המסך הוא של הרשימה החדשה: "💾 שמירה" מעדכן אותה.
-     */
-    private void saveNew(final String q) {
-        Ui.askText(s, Words.Find.NEW_SMART_TITLE, s.input.getText().toString().trim(), Words.Short.NAME_HINT, new Ui.Text1() {
-            @Override
-            public void ok(String value) {
-                final String n = value.trim();
-                if (n.isEmpty()) {
-                    Ui.toast(s, Words.NEED_NAME);
-                    return;
-                }
-                final DbSmartForm.Result r = new DbSmartForm.Result();
-                r.name = n;
-                r.cond = q;
-                r.sort = s.srt.by;
-                r.view = s.view;
-                DbVerbsUi.makeSmart(s, newMode, newIn, r, new DbVerbsUi.Made() {
-                    @Override public void ok(long id) {
-                        smartMode = newMode;
-                        smartId = id;
-                        s.setTitle(r.name);
-                        s.invalidateOptionsMenu();
-                        Ui.toast(s, Words.Find.saved(r.name));
-                    }
-                });
-            }
-        });
-    }
-
     /**
      * מבנה 292: "✓ לבחור" — השם (נשאל, עם מה שבא מהעורך), והתנאי כמו שהוא בחלונית ובשורה: בלי המקום ובלי להחליף את %כאן% (כמו
      * שהטופס הנפרד החזיר — בשורה של קובץ פקודות %כאן% הוא משתנה). המסך נסגר, והעורך מקבל.
