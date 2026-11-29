@@ -114,7 +114,7 @@ final class ModeCmds {
     /**
      * מבנה 321 (המשתמש, 29.11.2026: "וגם שינוי שם ומחיקה של אופן"): עדכן אופן "<שם>" /שם:"<חדש>" — המסד, תיקיית הגיבויים ותיקיית
      * ההגדרות של האופן עוברים לשם החדש (Db.renameMode — הכול או כלום). לא: "שמור לתוכנה"; אופן שפתוח עכשיו (או שהקובץ עובד בו);
-     * שם שיש לו מסד, גיבויים או תיקיית הגדרות. מה שפונה לאופן בשמו (תנאי "רשימה:" בחכמות, "אופן …" בקובצי פקודות) — אינו מתעדכן כאן.
+     * שם שיש לו מסד, גיבויים או תיקיית הגדרות. מבנה 323: מה שפונה לאופן בשמו (תנאי "רשימה:" בחכמות של כל האופנים, קובצי פקודות) — מתעדכן, ונאמר.
      */
     static void planRename(final Batch.Step s, String rawOld, String rawNew, Sim sim) {
         final String old = rawOld == null ? "" : rawOld.trim(), name = rawNew == null ? "" : rawNew.trim();
@@ -147,9 +147,28 @@ final class ModeCmds {
                 if (Db.inUse(old)) { DbListCmd.lastFailed = true; return Words.DbCmd.renModeOpen(old); }
                 try {
                     String no = Db.renameMode(Db.app, old, name);
-                    if (no == null) return Words.DbCmd.renModeDone(old, name);
-                    DbListCmd.lastFailed = true;
-                    return Words.DbCmd.renModeFailed(old, no);
+                    if (no != null) {
+                        DbListCmd.lastFailed = true;
+                        return Words.DbCmd.renModeFailed(old, no);
+                    }
+                    String said = Words.DbCmd.renModeDone(old, name);
+                    try {                                                       // מבנה 323: מה שפונה לאופן בשמו — מקבל את השם החדש, ונאמר
+                        List<String> smarts = DbScope.followMode(Db.app, old, name);
+                        if (!smarts.isEmpty()) said += Words.DbCmd.followedSmart(smarts);
+                    } catch (Throwable t) {
+                        Log.e("ModeCmds.rename — רשימות חכמות", t);
+                        said += Words.DbCmd.FOLLOW_SMART_FAILED;
+                    }
+                    try {
+                        List<File> fs = Shortcuts.modeRenamed(old, name);
+                        List<String> names = new ArrayList<String>();
+                        for (File f : fs) names.add(Text.stem(f.getName()));
+                        if (!names.isEmpty()) said += Words.DbCmd.followed(names);
+                    } catch (Throwable t) {
+                        Log.e("ModeCmds.rename — קובצי פקודות", t);
+                        said += Words.DbCmd.FOLLOW_FAILED;
+                    }
+                    return said;
                 } catch (Throwable t) {
                     Log.e("ModeCmds.rename", t);
                     DbListCmd.lastFailed = true;

@@ -2126,6 +2126,15 @@ final class DbCmdTests {
                         final String a321 = "בדיקת 321", b321 = "בדיקת 321 — חדש";
                         go("המשך ()\nצור אופן \"" + a321 + "\"\nאופן \"" + a321 + "\"\nצור רשימה \"נשארת 321\" /בלי-לפתוח\nגבה\nאופן \"" + m282 + "\"\n", here, vars, lib);
                         int bk321 = Db.backupsOf(Db.app, a321).list().size();
+                        // מבנה 323: רשימה חכמה באופן אחר שמחפשת ברשימה של האופן — תקבל את השם החדש
+                        final String c323 = "חשבון " + Cond.inList(a321, java.util.Arrays.asList("נשארת 321")), k323 = "חשבון סוג:txt";
+                        Db.write(Db.app, m282, null, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) {
+                                Lists.saveSmart(st, 0, 0, "חכמה 323", c323, null);
+                                Lists.saveSmart(st, 0, 0, "חכמה 323 אחרת", k323, null);
+                                return null;
+                            }
+                        });
                         Batch.Plan p321 = Batch.plan("עדכן אופן \"" + a321 + "\" /שם:\"" + b321 + "\"\nאופן \"" + b321 + "\"\nודא ידנית \"נשארת 321\" קיימת\nאופן \"" + a321 + "\"\n", here, vars, lib);
                         String s321 = String.valueOf(go("המשך ()\nעדכן אופן \"" + a321 + "\" /שם:\"" + b321 + "\"\nאופן \"" + b321 + "\"\nודא ידנית \"נשארת 321\" קיימת\nאופן \""
                                 + m282 + "\"\n", here, vars, lib));
@@ -2142,6 +2151,30 @@ final class DbCmdTests {
                                         && Batch.plan("עדכן אופן \"" + b321 + "\"\n", here, vars, lib).blocked()
                                         && Batch.plan("עדכן אופן \"אין אופן 321\" /שם:\"אחר 321\"\n", here, vars, lib).blocked()
                                         && !Batch.plan("עדכן אופן \"" + b321 + "\" /שם:\"" + b321 + "\"\n", here, vars, lib).blocked());
+                        final String[] now323 = new String[2];
+                        Db.read(Db.app, m282, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) {
+                                for (Store.Item it : st.smarts()) {
+                                    if (it.name.equals("חכמה 323")) now323[0] = st.prop(it.id, Store.P_COND);
+                                    if (it.name.equals("חכמה 323 אחרת")) now323[1] = st.prop(it.id, Store.P_COND);
+                                }
+                                return null;
+                            }
+                        });
+                        o.check("מבנה 323: אופן ששינה שם — רשימה חכמה (באופן אחר) שמחפשת ברשימה שלו מקבלת את השם החדש (" + now323[0] + "), ונאמר; אחרת — לא נוגעים; "
+                                        + "ובקובצי פקודות: אופן \"…\", אופן:…/, רשימה:«…\\…» — מוחלפים; שם דומה, משתנה — לא",
+                                ("חשבון " + Cond.inList(b321, java.util.Arrays.asList("נשארת 321"))).equals(now323[0]) && k323.equals(now323[1])
+                                        && s321.contains("חכמה 323") && !s321.contains("חכמה 323 אחרת")
+                                        && "אופן \"ב\"".equals(Shortcuts.modeLine("אופן \"א\"", "א", "ב"))
+                                        && "צור אופן \"ב\" /מגיבוי".equals(Shortcuts.modeLine("צור אופן \"א\" /מגיבוי", "א", "ב"))
+                                        && "העתק ידנית \"אופן:ב/רשימה\" ידנית \"כאן\"".equals(Shortcuts.modeLine("העתק ידנית \"אופן:א/רשימה\" ידנית \"כאן\"", "א", "ב"))
+                                        && "מצא דוח רשימה:«ב\\מסמכים»".equals(Shortcuts.modeLine("מצא דוח רשימה:«א\\מסמכים»", "א", "ב"))
+                                        && "אופן חדש".equals(Shortcuts.modeLine("אופן ישן", "ישן", "חדש"))
+                                        && Shortcuts.modeLine("אופן \"אא\"", "א", "ב") == null && Shortcuts.modeLine("אופן \"%א%\"", "א", "ב") == null
+                                        && Shortcuts.modeLine("כתוב \"א.txt\" \"א\"", "א", "ב") == null
+                                        && DbScope.modeRenamed("חשבון -רשימה:«א\\ב» סוג:pdf", "א", "ג") != null
+                                        && DbScope.modeRenamed("חשבון -רשימה:«א\\ב» סוג:pdf", "א", "ג").contains("-" + Cond.inList("ג", java.util.Arrays.asList("ב")))
+                                        && DbScope.modeRenamed("חשבון רשימה:«אא\\ב»", "א", "ג") == null && DbScope.modeRenamed("א", "א", "ג") == null);
                         go("המשך ()\nבטל אופן \"" + b321 + "\"\n", here, vars, lib);
                     }
                     // מבנה 312: הניקוי — "בטל שחזור" לכל מה שחזר (האופן "שמור לתוכנה" נשאר, כמובן); והרשימה "שחזור" נשארת, ריקה

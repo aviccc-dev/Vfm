@@ -71,7 +71,7 @@ final class Shortcuts {
      * ושל אופן התפריטים (הכפתורים). פקודות המערכת — לא. שורות אחרי "אופן" של אופן אחר — לא. s — המסד אחרי שינוי השם.
      * מחזיר את הקבצים שעודכנו (להודעה).
      */
-    static List<File> listRenamed(Store s, String mode, long id, String from, String to) {
+    static List<File> listRenamed(final Store s, final String mode, final long id, final String from, final String to) {
         List<File> done = new ArrayList<File>();
         Store.Item it = s.item(id);
         if (it == null || from == null || to == null || from.equals(to) || (it.type != Store.LIST && it.type != Store.SMART)) return done;
@@ -91,32 +91,100 @@ final class Shortcuts {
             File f = new File(p);
             if (!f.isFile() || Reserved.isSystem(f)) continue;
             try {
-                String[] lines = Files.readUtf8(f).split("\n", -1);
-                boolean changed = false;
-                String in = null;                                                  // "אופן" שבקובץ — עד כאן
-                for (int i = 0; i < lines.length; i++) {
-                    List<String> tk = Parse.tokens(Bidi.strip(lines[i]).trim());
-                    if (tk.size() == 2 && Syntax.MODE.equals(Commands.canonical(tk.get(0)))) {
-                        in = tk.get(1).trim();
-                        continue;
+                final Store.Item item = it;
+                boolean changed = rewrite(f, new Fix() {
+                    String in = null;                                              // "אופן" שבקובץ — עד כאן
+
+                    @Override public String line(String l) {
+                        List<String> tk = Parse.tokens(Bidi.strip(l).trim());
+                        if (tk.size() == 2 && Syntax.MODE.equals(Commands.canonical(tk.get(0)))) {
+                            in = tk.get(1).trim();
+                            return null;
+                        }
+                        if (in != null && !in.equals(mode)) return null;
+                        return Verbs.renamed(l, s, mode, id, item.type == Store.SMART, from, to);
                     }
-                    if (in != null && !in.equals(mode)) continue;
-                    String now = Verbs.renamed(lines[i], s, mode, id, it.type == Store.SMART, from, to);
-                    if (now != null) {
-                        lines[i] = now;
-                        changed = true;
-                    }
-                }
-                if (!changed) continue;
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < lines.length; i++) sb.append(i > 0 ? "\n" : "").append(lines[i]);
-                Files.writeAtomic(f, sb.toString());
-                done.add(f);
+                });
+                if (changed) done.add(f);
             } catch (Throwable e) {
                 Log.e("רשימה ששינתה שם — " + f.getName(), e);   // בכונן
             }
         }
         return done;
+    }
+
+    /**
+     * מבנה 323: שורה של קובץ פקודות שפונה לאופן בשמו — עם השם החדש; לא פונה — null. מה שנחשב פנייה: אופן "<שם>" (גם אחרי צור / בטל /
+     * עדכן / ודא), "אופן:<שם>/…" בדרך של רשימה, ו"רשימה:«<שם>\…»" בתנאי. שורה עם משתנה (%) — לא נוגעים.
+     */
+    static String modeLine(String line, String from, String to) {
+        if (line == null || line.indexOf(from) < 0 || line.indexOf('%') >= 0) return null;
+        String out = line.replace(Verbs.MODE_WORD + " \"" + from + "\"", Verbs.MODE_WORD + " \"" + to + "\"");
+        for (String end : new String[]{"/", "\\", "\""})
+            out = out.replace(Words.DbCmd.MODE_PREFIX + from + end, Words.DbCmd.MODE_PREFIX + to + end);
+        for (String end : new String[]{"\\", "/", "»"})
+            out = out.replace(Cond.LIST + ":«" + from + end, Cond.LIST + ":«" + to + end);
+        List<String> tk = Parse.tokens(Bidi.strip(out).trim());                  // אופן <שם> בלי מרכאות
+        if (out.equals(line) && tk.size() == 2 && Syntax.MODE.equals(Commands.canonical(tk.get(0))) && tk.get(1).trim().equals(from))
+            out = line.replace(from, to);
+        return out.equals(line) ? null : out;
+    }
+
+    /**
+     * מבנה 323 (המשתמש, 29.11.2026: "כן"): אופן ששינה שם — קובצי הפקודות שפונים אליו מתעדכנים (modeLine): מה שבתיקיית הקיצורים,
+     * וקובצי פקודות שברשימות של כל האופנים. פקודות המערכת — לא. מחזיר את הקבצים שעודכנו (להודעה).
+     */
+    static List<File> modeRenamed(final String from, final String to) {
+        List<File> done = new ArrayList<File>();
+        java.util.Set<String> paths = new java.util.LinkedHashSet<String>();
+        for (File f : mine()) paths.add(f.getAbsolutePath());
+        android.content.Context c = Db.app;
+        if (c != null) for (String m : Db.dbModes(c)) {
+            SqlStore s = null;
+            try {
+                s = Db.openRead(c, m);
+                commandFiles(s, paths);
+            } catch (Throwable e) {
+                Log.e("אופן ששינה שם — " + m, e);   // בכונן
+            } finally {
+                if (s != null) s.close();
+            }
+        }
+        for (String p : paths) {
+            File f = new File(p);
+            if (!f.isFile() || Reserved.isSystem(f)) continue;
+            try {
+                boolean changed = rewrite(f, new Fix() {
+                    @Override public String line(String l) { return modeLine(l, from, to); }
+                });
+                if (changed) done.add(f);
+            } catch (Throwable e) {
+                Log.e("אופן ששינה שם — " + f.getName(), e);   // בכונן
+            }
+        }
+        return done;
+    }
+
+    /** מבנה 323: תיקון של שורה בקובץ פקודות — השורה החדשה, או null (בלי שינוי). */
+    private interface Fix {
+        String line(String l);
+    }
+
+    /** מבנה 323: המקום האחד שכותב קובץ פקודות אחרי שינוי שם (של רשימה, של אופן) — רק אם שורה השתנתה. */
+    private static boolean rewrite(File f, Fix fix) throws Exception {
+        String[] lines = Files.readUtf8(f).split("\n", -1);
+        boolean changed = false;
+        for (int i = 0; i < lines.length; i++) {
+            String now = fix.line(lines[i]);
+            if (now == null) continue;
+            lines[i] = now;
+            changed = true;
+        }
+        if (!changed) return false;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < lines.length; i++) sb.append(i > 0 ? "\n" : "").append(lines[i]);
+        Files.writeAtomic(f, sb.toString());
+        return true;
     }
 
     /** קובצי הפקודות שברשימות של המסד (בכל רשימה, פעם אחת). */

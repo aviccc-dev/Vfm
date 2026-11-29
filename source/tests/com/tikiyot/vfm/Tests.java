@@ -4099,7 +4099,7 @@ public final class Tests {
                         {"pkudot/Reserved.java", "4", "קובצי הפקודות השמורות של התוכנה (באזור שלה)"},
                         {"pkudot/RunReport.java", "2", "הדוח של הרצה (\"דוח\")"},
                         {"pkudot/Runner.java", "6", "יומן המדידה, ההכנה לשיתוף (עותקים בתיקיית השליחה של התוכנה) והניקוי שלה"},
-                        {"pkudot/Shortcuts.java", "3", "קובצי הקיצורים (\"הפקודות שלי\")"},
+                        {"pkudot/Shortcuts.java", "2", "קובצי הקיצורים (\"הפקודות שלי\")"},
                 };
                 java.util.regex.Pattern w128 = java.util.regex.Pattern.compile(
                         "Files\\.writeAtomic\\(|\\.delete\\(\\)|\\.renameTo\\(|\\.mkdirs\\(\\)|new (?:java\\.io\\.)?FileOutputStream|new (?:java\\.io\\.)?FileWriter|saveQuiet\\(\\)|Files\\.(copy|write|append)[A-Za-z]*\\(");

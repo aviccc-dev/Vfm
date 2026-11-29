@@ -125,6 +125,66 @@ final class DbScope {
         return changed ? out.toString() : null;
     }
 
+    /**
+     * מבנה 323 (המשתמש, 29.11.2026: "כן" — לעדכן אוטומטית): אופן ששינה שם (from ← to). תנאי שיש בו "רשימה:«<האופן>\…»" — חוזר עם
+     * השם החדש; אין — null. מוחלף רק שם האופן (הקטע הראשון); שאר הרכיבים — כמו שנכתבו.
+     */
+    static String modeRenamed(String cond, String from, String to) {
+        if (cond == null || from == null || to == null || from.equals(to) || cond.indexOf(Cond.LIST) < 0) return null;
+        StringBuilder out = new StringBuilder();
+        boolean changed = false;
+        for (String token : Cond.tokens(cond)) {
+            String not = token.length() > 1 && token.startsWith(Cond.NOT) && !token.startsWith(Cond.NOT + Cond.NOT) ? Cond.NOT : "";
+            String body = token.substring(not.length());
+            int c = body.indexOf(':');
+            List<String> segs = Cond.keyIs(body, Cond.LIST) ? Names.parsePath(body.substring(c + 1)) : new ArrayList<String>();
+            if (!segs.isEmpty() && Text.norm(segs.get(0)).equals(Text.norm(from))) {
+                segs = new ArrayList<String>(segs);
+                segs.set(0, to);
+                body = body.substring(0, c + 1) + Names.pathText(segs);
+                changed = true;
+            }
+            out.append(out.length() > 0 ? " " : "").append(not).append(Cond.quoteToken(body));
+        }
+        return changed ? out.toString() : null;
+    }
+
+    /**
+     * מבנה 323: אחרי שינוי שם של אופן — בכל האופנים, הרשימות החכמות שמחפשות ברשימה שלו מקבלות את השם החדש (עסקה לכל אופן).
+     * מחזיר "<אופן>: <רשימה חכמה>" לכל אחת (להודעה).
+     */
+    static List<String> followMode(android.content.Context c, final String from, final String to) throws Exception {
+        final List<String> done = new ArrayList<String>();
+        for (final String m : Db.dbModes(c)) {
+            final java.util.Map<Long, String> now = new java.util.LinkedHashMap<Long, String>();
+            final List<String> names = new ArrayList<String>();
+            Db.read(c, m, new Db.Use<Void>() {
+                @Override public Void run(SqlStore s) {
+                    for (Store.Item sm : s.smarts()) {
+                        String n = modeRenamed(s.prop(sm.id, Store.P_COND), from, to);
+                        if (n == null) continue;
+                        now.put(sm.id, n);
+                        names.add(m + ": " + sm.name);
+                    }
+                    return null;
+                }
+            });
+            if (now.isEmpty()) continue;
+            Db.write(c, m, null, new Db.Use<Void>() {
+                @Override public Void run(SqlStore s) {
+                    s.atomic(new Store.Work() {
+                        @Override public void run(Store t) {
+                            for (java.util.Map.Entry<Long, String> e : now.entrySet()) t.setProp(e.getKey(), Store.P_COND, e.getValue());
+                        }
+                    }, true);
+                    return null;
+                }
+            });
+            done.addAll(names);
+        }
+        return done;
+    }
+
     /** בתוך מסד פתוח: path — הרשימות מתחת לבית (מנורמלות); ריקה — הבית. */
     static Res in(Store s, String mode, List<String> path) {
         Res r = new Res();
