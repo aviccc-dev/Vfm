@@ -820,7 +820,7 @@ public class DbListScreen extends ListScreen<Store.Member> implements Ui.Colors,
                 move.get(it.from).add(it.id);
             }
             if (!copy.isEmpty()) {
-                acts.add(Manager.onListPaste(mode, false, 0, copy, dest, Paths.data(), vars, lib));
+                acts.add(Manager.onListPaste(mode, DbClip.mode(), false, 0, copy, dest, Paths.data(), vars, lib));   // מבנה 319: גם מאופן אחר
                 movedFrom.add(-1L);
             }
             for (java.util.Map.Entry<Long, List<Long>> e : move.entrySet()) {

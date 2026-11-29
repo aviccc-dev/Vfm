@@ -582,6 +582,10 @@ final class DbListCmd {
         final boolean move = cmd.equals("MOVE");
         final long from = sel.in, into = sel.to;
         final List<Long> ids = new ArrayList<Long>(sel.ids);
+        if (sel.fromMode != null && !sel.fromMode.equals(mode)) {               // מבנה 319: הלוח מאופן אחר
+            pickedAcross(s, move, sel.fromMode, ids, into, mode);
+            return;
+        }
         s.describe = Words.DbCmd.inDb(Words.ListCmdW.copied(ids.size(), 0, null, Words.DbCmd.HERE_LIST));
         s.op = new ListCmd.Op() {
             @Override public String run(Library lib) {
@@ -610,6 +614,61 @@ final class DbListCmd {
                         return ok;
                     }
                 }, move, lib);                                              // העברה מוציאה מהמקור — גיבוי לפני
+                if (r.error != null) lastFailed = true;
+                s.made = r.made;
+                s.entered = r.entered;
+                return r.error != null ? r.error : Words.DbCmd.inDb(r.text);
+            }
+        };
+    }
+
+    /**
+     * מבנה 319 (המשתמש, 29.11.2026: "צריך לאפשר העתקה מכל מקום לכל מקום"): הדבקה מהלוח כשהפריטים סומנו באופן אחר — עותק עצמאי של
+     * כל פריט (DbMore.copyAcross — אותה ליבה כמו "העתק ידנית "אופן:…"" ממ0.22; המקור נפתח לקריאה בלבד). רשימה בשם שכבר יש ביעד —
+     * מדולגת, ונאמר. העברה בין אופנים — עוד לא: שגיאה שאומרת להעתיק.
+     */
+    private static void pickedAcross(final Batch.Step s, boolean move, final String srcMode, final List<Long> ids, final long into, final String mode) {
+        if (move) { s.error = Words.DbClipW.MOVE_ACROSS; return; }
+        if (!Db.dbModes(Db.app).contains(srcMode)) { s.error = Words.ListCmdW.noList(Words.DbCmd.MODE_PREFIX + srcMode); return; }
+        s.describe = Words.DbCmd.inDb(Words.DbClipW.fromModeWill(srcMode, ids.size()));
+        s.op = new ListCmd.Op() {
+            @Override public String run(Library lib) {
+                Res r = ListRun.realRes(mode, new Work() {
+                    @Override public Res run(Store t, Finder f) {
+                        Store.Item li = into == 0 ? null : t.item(into);
+                        if (li == null || li.type != Store.LIST) return Res.err(Words.Db.LIST_GONE);
+                        SqlStore src = null;
+                        try {
+                            src = Db.openRead(Db.app, srcMode);
+                            Lists.Copied all = new Lists.Copied();
+                            List<Long> entered = new ArrayList<Long>();
+                            for (Long id : ids) {
+                                Store.Item it = src.item(id);
+                                String why = it == null ? Words.DbClipW.GONE : null;
+                                if (it != null && it.type == Store.LIST)
+                                    for (Store.Member m : t.members(into))
+                                        if (m.item.type == Store.LIST && m.item.name.equals(it.name)) why = Words.DbCmd.SAME_NAME;
+                                if (why != null) {
+                                    all.skipped++;
+                                    if (all.why == null) all.why = why;
+                                    continue;
+                                }
+                                DbMore.copyAcross(src, id, t, into);
+                                all.done++;
+                                entered.add(id);
+                            }
+                            Res ok = Res.ok(Words.ListCmdW.copied(all.done, all.skipped, all.why, li.name) + ListOps.nowIn(t, into));
+                            ok.made = into;
+                            ok.entered = entered;
+                            return ok;
+                        } catch (Throwable e) {
+                            Log.e("DbListCmd.pickedAcross", e);
+                            return Res.err(Words.Db.failed(String.valueOf(e.getMessage())));
+                        } finally {
+                            if (src != null) src.close();
+                        }
+                    }
+                }, false, lib);
                 if (r.error != null) lastFailed = true;
                 s.made = r.made;
                 s.entered = r.entered;

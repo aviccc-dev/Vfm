@@ -2039,6 +2039,57 @@ final class DbCmdTests {
                                         && !dsc317.contains("restoreRun(") && Words.Db.damagedAsk("א", "ב", "ג").contains("יישמר בצד"));
                         go("המשך ()\nבטל שחזור \"" + back317[0] + "\"\nבטל אופן \"" + m316 + "\"\n", here, vars, lib);
                     }
+                    // מבנה 319 (המשתמש, 29.11.2026: "צריך לאפשר העתקה מכל מקום לכל מקום"): הדבקה מהלוח באופן אחר — עותק עצמאי, דרך המנהל
+                    {
+                        final String m319 = "בדיקת 319";
+                        go("המשך ()\nצור אופן \"" + m319 + "\"\n", here, vars, lib);
+                        final long[] id319 = new long[3];
+                        final int[] n319 = new int[4];
+                        Db.read(Db.app, m282, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) {
+                                id319[0] = DbPaths.find(st, m282, java.util.Arrays.asList("ניירת 307"));
+                                n319[0] = DbScope.in(st, m282, java.util.Arrays.asList("ניירת 307")).files.size();
+                                n319[2] = st.lists().size();
+                                return null;
+                            }
+                        });
+                        Db.read(Db.app, m319, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) { id319[1] = DbPaths.home(st); return null; }
+                        });
+                        Manager.Act a319 = Manager.onListPaste(m319, m282, false, 0, java.util.Arrays.asList(id319[0], 987654321L), id319[1], here, vars, lib);
+                        String s319 = a319.error() != null ? a319.error() : a319.say(lib);
+                        Manager.Act again319 = Manager.onListPaste(m319, m282, false, 0, java.util.Arrays.asList(id319[0]), id319[1], here, vars, lib);
+                        String t319 = again319.error() != null ? again319.error() : again319.say(lib);
+                        Manager.Act mv319 = Manager.onListPaste(m319, m282, true, id319[0], java.util.Arrays.asList(id319[0]), id319[1], here, vars, lib);
+                        Db.read(Db.app, m319, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) {
+                                DbScope.Res in = DbScope.in(st, m319, java.util.Arrays.asList("ניירת 307"));
+                                n319[1] = in.error != null ? -1 : in.files.size();
+                                return null;
+                            }
+                        });
+                        Db.read(Db.app, m282, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) { n319[3] = st.lists().size(); return null; }
+                        });
+                        DbClip.clear();
+                        final List<Store.Item> c319 = new ArrayList<Store.Item>();
+                        Db.read(Db.app, m282, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) { c319.add(st.item(id319[0])); return null; }
+                        });
+                        DbClip.put(m282, 0, c319, DbClip.COPY, false);
+                        boolean copyOk319 = DbClip.cannot(m319) == null && m282.equals(DbClip.mode());
+                        DbClip.put(m282, 0, c319, DbClip.MOVE, false);
+                        boolean moveNo319 = DbClip.cannot(m319) != null && DbClip.cannot(m282) == null;
+                        DbClip.clear();
+                        String scr319 = Files.readUtf8(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/DbListScreen.java"));
+                        o.check("מבנה 319: הדבקה מהלוח באופן אחר — עותק עצמאי של הרשימה ושל מה שבתוכה (" + s319 + "; " + n319[1] + " קבצים מתוך " + n319[0]
+                                        + "); המקור לא השתנה; שם שכבר יש — מדולג ונאמר (" + t319 + "); העברה בין אופנים — שגיאה שאומרת להעתיק; הלוח — העתקה מותרת, העברה לא",
+                                id319[0] != 0 && id319[1] != 0 && a319.error() == null && !a319.failed && n319[0] > 0 && n319[1] == n319[0] && n319[3] == n319[2]
+                                        && s319.contains(Words.DbClipW.GONE) && t319.contains(Words.DbCmd.SAME_NAME)
+                                        && Words.DbClipW.MOVE_ACROSS.equals(mv319.error()) && copyOk319 && moveNo319
+                                        && scr319.contains("Manager.onListPaste(mode, DbClip.mode(), false, 0, copy, dest,"));
+                        go("המשך ()\nבטל אופן \"" + m319 + "\"\n", here, vars, lib);
+                    }
                     // מבנה 312: הניקוי — "בטל שחזור" לכל מה שחזר (האופן "שמור לתוכנה" נשאר, כמובן); והרשימה "שחזור" נשארת, ריקה
                     String c312 = String.valueOf(go("המשך ()\nבטל שחזור \"" + r309.list + "\"\nבטל שחזור \"" + r309.list + " (2)\"\nבטל שחזור \""
                             + r309.list + " (3)\"\n", here, vars, lib));

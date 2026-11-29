@@ -684,10 +684,17 @@ final class Manager {
      */
     static Act onListPaste(String mode, boolean move, long from, java.util.List<Long> ids, long dest, java.io.File here,
                            java.util.Map<String, String> vars, Library lib) {
+        return onListPaste(mode, null, move, from, ids, dest, here, vars, lib);
+    }
+
+    /** מבנה 319: fromMode — האופן שבו סומנו הפריטים, כשאינו mode (העתקה בין אופנים); null — אותו אופן. */
+    static Act onListPaste(String mode, String fromMode, boolean move, long from, java.util.List<Long> ids, long dest, java.io.File here,
+                           java.util.Map<String, String> vars, Library lib) {
         String text = Commands.word(Commands.get(move ? "MOVE" : "COPY")) + " " + ListCmd.MANUAL + " %" + Syntax.V_SELECTED + "% " + ListCmd.MANUAL
                 + " %" + Syntax.V_SELECTED + "%\n";
         Batch.Selection sel = new Batch.Selection(mode, from, ids);
         sel.to = dest;
+        sel.fromMode = fromMode;
         return new Act(text, Batch.plan(text, here, vars, lib, null, sel), null);
     }
 

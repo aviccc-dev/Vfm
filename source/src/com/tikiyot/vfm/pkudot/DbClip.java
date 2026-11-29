@@ -33,8 +33,12 @@ final class DbClip {
     }
 
     private static final List<Item> items = new ArrayList<Item>();
-    /** האופן שממנו סומן — בין אופנים אין הדבקה מהלוח (יש פקודה: COPY "אופן:X/…"). */
+    /** האופן שממנו סומן. מבנה 319: בין אופנים — מדביקים עותק (העתקה); העברה בין אופנים — עוד לא. */
     private static String mode;
+
+    static synchronized String mode() {
+        return mode;
+    }
 
     private DbClip() { }
 
@@ -84,7 +88,9 @@ final class DbClip {
     /** אם אפשר להדביק כאן (null — אפשר); אחרת — למה לא. */
     static synchronized String cannot(String here) {
         if (items.isEmpty()) return null;
-        return mode != null && !mode.equals(here) ? Words.DbClipW.otherMode(mode) : null;
+        if (mode == null || mode.equals(here)) return null;
+        for (Item it : items) if (it.how == MOVE) return Words.DbClipW.otherMode(mode);   // מבנה 319: רק העברה נעצרת
+        return null;
     }
 
     /** מבנה 116: פריטים של "העבר" שנכנסו ליעד (ההדבקה נעשתה בפקודה, דרך המנהל) — יוצאים מהלוח. */

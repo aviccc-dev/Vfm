@@ -2794,8 +2794,15 @@ public final class Words {
             return (add ? "צורפו ללוח: " : "סומנו ללוח: ") + n + " · נווט והדבק";
         }
 
+        /** מבנה 319: בין אופנים — העתקה מהלוח; העברה — עוד לא. */
+        public static final String MOVE_ACROSS = "העברה בין אופנים — עוד אי אפשר. לסמן \"העתקה\", ואחר כך להסיר מהמקור";
+
         public static String otherMode(String m) {
-            return "הלוח מהאופן \"" + m + "\" — בין אופנים: בפקודה (COPY \"אופן:…\")";
+            return "בלוח יש פריטים להעברה מהאופן \"" + m + "\" — בין אופנים אפשר רק להעתיק";
+        }
+
+        public static String fromModeWill(String m, int n) {
+            return n + " פריטים מהאופן \"" + m + "\" יועתקו לרשימה הזו (עותק עצמאי)";
         }
     }
 

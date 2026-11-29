@@ -314,6 +314,8 @@ final class Batch {
         List<Long> ids;
         /** מבנה 116: הרשימה שאליה מדביקים (הדבקה מהלוח של הרשימות); 0 — אין. */
         long to;
+        /** מבנה 319: האופן שבו סומנו הפריטים שבלוח, כשאינו האופן שמדביקים בו (העתקה בין אופנים); null — אותו אופן. */
+        String fromMode;
 
         Selection(String mode, long in, List<Long> ids) {
             this(new ArrayList<String>(), new ArrayList<String>(), null, null, null);
