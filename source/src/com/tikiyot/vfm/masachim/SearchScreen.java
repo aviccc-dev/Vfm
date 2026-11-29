@@ -269,7 +269,8 @@ public class SearchScreen extends Activity implements Clip.Holder, PlaceChip.Pla
                     search();
                 }
             }).view);
-        if (!fixed) {                                                          // מבנה 284: היסטוריה — מתחת לשורה ריקה
+        // מבנה 284: היסטוריה — מתחת לשורה ריקה. מבנה 313: לא ברשימה חכמה חדשה — שם התנאים קודמים לכול (המשתמש, 29.11.2026, בצילום)
+        if (!fixed && !saves.isNew()) {
             int max = SmartLists.HISTORY_DEFAULT;
             try {
                 max = Integer.parseInt(setting(SmartLists.HISTORY_MAX, String.valueOf(max)).trim());
@@ -311,6 +312,9 @@ public class SearchScreen extends Activity implements Clip.Holder, PlaceChip.Pla
         chips = new FilterChips(this, parts);                                 // מבנה 286
         head.addView(chips.view);
         LinearLayout box = Ui.form(this);
+        // מבנה 313 (המשתמש, 29.11.2026, צילום של "רשימה חכמה חדשה": "הוא מביא לי רק אפשרות להוסיף רשימה חכמה לחיפוש ואין אפשרות
+        // אחרת"): התנאים היו מתחת לשלוש שורות של כפתורים ולהיסטוריה — מחוץ למסך. ברשימה חכמה חדשה — התנאים ראשונים, הכפתורים אחריהם.
+        if (saves.isNew()) parts.addTo(this, box);
         box.addView(PanelTools.row(this, saves.mode(), new PanelTools.Host() {   // מבנה 289
             @Override public void load(String c, String s, String v) { saves.load(c, s, v); }
             @Override public void sort() {
@@ -327,7 +331,7 @@ public class SearchScreen extends Activity implements Clip.Holder, PlaceChip.Pla
                 };
             }
         }));
-        parts.addTo(this, box);
+        if (!saves.isNew()) parts.addTo(this, box);
         if (history != null) box.addView(history.countRow(new Runnable() {    // מבנה 284
             @Override public void run() { saveSetting(SmartLists.HISTORY_MAX, String.valueOf(history.max())); }
         }));

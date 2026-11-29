@@ -355,9 +355,17 @@ public final class Tests {
                         && Search.remember(new java.util.ArrayList<String>(), "x‖y", 5).equals(java.util.Arrays.asList("x y"))
                         && Search.historyOf(Search.historyText(java.util.Arrays.asList("דוח *.pdf", "ספר|דוח"))).equals(java.util.Arrays.asList("דוח *.pdf", "ספר|דוח"))
                         && Search.historyOf("").isEmpty() && Search.historyOf(null).isEmpty());
+        // מבנה 313 (המשתמש, 29.11.2026): ברשימה חכמה חדשה — התנאים ראשונים בחלונית, ואין היסטוריה; בכל השאר — כמו שהיה
+        int bx313 = hs284.indexOf("LinearLayout box = Ui.form(this);"), pt313 = hs284.indexOf("box.addView(PanelTools.row(", bx313);
+        check("מבנה 313: רשימה חכמה חדשה — התנאים לפני הכפתורים, בלי היסטוריה; חיפוש ורשימה קיימת — הכפתורים קודם; הבחירה אומרת \"לפי תנאים\"",
+                bx313 > 0 && pt313 > bx313 && hs284.substring(bx313, pt313).contains("if (saves.isNew()) parts.addTo(this, box);")
+                        && hs284.indexOf("if (!saves.isNew()) parts.addTo(this, box);", pt313) > pt313
+                        && hs284.split("parts\\.addTo\\(this, box\\)", -1).length - 1 == 2 && hs284.contains("if (!fixed && !saves.isNew()) {")
+                        && hs284.indexOf("saves.read(getIntent());") > 0 && hs284.indexOf("saves.read(getIntent());") < hs284.indexOf("if (!fixed && !saves.isNew()) {")
+                        && Words.Find.NEW_SMART.contains("לפי תנאים") && !Words.Find.NEW_SMART.contains("חיפוש"));
         check("מבנה 284: המסך — היסטוריה רק בחיפוש (לא ברשימה חכמה), מתחת לשורה ריקה; נכנס אליה מה שבשורה כשפותחים תוצאה, ב\"חפש\" "
                         + "שבמקלדת וביציאה; הכמות — בחלונית ההגדרות",
-                hs284.contains("if (!fixed) {") && hs284.contains("new HistoryBox(this, Search.historyOf(setting(SmartLists.HISTORY, \"\"))")
+                hs284.contains("if (!fixed && !saves.isNew()) {") && hs284.contains("new HistoryBox(this, Search.historyOf(setting(SmartLists.HISTORY, \"\"))")
                         && hs284.contains("history.show(s.toString().trim().isEmpty());") && hs284.contains("history.remember(input.getText().toString());")
                         && hs284.indexOf("remember();", hs284.indexOf("private void tap(")) > 0 && hs284.indexOf("remember();", hs284.indexOf("protected void onPause()")) > 0
                         && hs284.contains("IME_ACTION_SEARCH") && hs284.contains("history.countRow(") && SmartLists.HISTORY_DEFAULT == 20);
