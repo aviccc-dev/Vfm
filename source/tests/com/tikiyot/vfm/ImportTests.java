@@ -276,7 +276,7 @@ final class ImportTests {
         DbClip.put("x", a, Arrays.asList(s.item(f2)), DbClip.COPY, true);
         ck("לוח: אותו פריט מאותה רשימה — הפעולה מתעדכנת, בלי כפילות", DbClip.items().size() == 3 && !DbClip.anyMove());
         DbClip.put("x", a, Arrays.asList(s.item(f2)), DbClip.MOVE, true);
-        ck("לוח: אופן אחר — אי אפשר להדביק", DbClip.cannot("y") != null && DbClip.cannot("x") == null);
+        ck("לוח: גם באופן אחר אפשר להדביק (מבנה 319–320)", DbClip.cannot("y") == null && DbClip.cannot("x") == null && "x".equals(DbClip.mode()));
 
         Lists.Copied r = paste(s, b);
         ck("לוח: הדבקה — כולם נכנסים ליעד", r.done == 3 && s.contains(b, f1) && s.contains(b, f2));

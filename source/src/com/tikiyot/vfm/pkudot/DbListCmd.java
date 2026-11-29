@@ -583,7 +583,7 @@ final class DbListCmd {
         final long from = sel.in, into = sel.to;
         final List<Long> ids = new ArrayList<Long>(sel.ids);
         if (sel.fromMode != null && !sel.fromMode.equals(mode)) {               // מבנה 319: הלוח מאופן אחר
-            pickedAcross(s, move, sel.fromMode, ids, into, mode);
+            pickedAcross(s, move, sel.fromMode, from, ids, into, mode);
             return;
         }
         s.describe = Words.DbCmd.inDb(Words.ListCmdW.copied(ids.size(), 0, null, Words.DbCmd.HERE_LIST));
@@ -625,12 +625,13 @@ final class DbListCmd {
     /**
      * מבנה 319 (המשתמש, 29.11.2026: "צריך לאפשר העתקה מכל מקום לכל מקום"): הדבקה מהלוח כשהפריטים סומנו באופן אחר — עותק עצמאי של
      * כל פריט (DbMore.copyAcross — אותה ליבה כמו "העתק ידנית "אופן:…"" ממ0.22; המקור נפתח לקריאה בלבד). רשימה בשם שכבר יש ביעד —
-     * מדולגת, ונאמר. העברה בין אופנים — עוד לא: שגיאה שאומרת להעתיק.
+     * מדולגת, ונאמר. מבנה 320 (המשתמש: "כן, גם העברה"): העברה — קודם העותק ביעד, ורק מה שנכנס יוצא מהרשימה שסומן בה (from) באופן
+     * המקור, אחרי גיבוי של המסד שלו. לא יצא — נאמר, והשורה נכשלת; העותק נשאר (שום דבר לא אבד).
      */
-    private static void pickedAcross(final Batch.Step s, boolean move, final String srcMode, final List<Long> ids, final long into, final String mode) {
-        if (move) { s.error = Words.DbClipW.MOVE_ACROSS; return; }
+    private static void pickedAcross(final Batch.Step s, final boolean move, final String srcMode, final long from, final List<Long> ids, final long into,
+                                     final String mode) {
         if (!Db.dbModes(Db.app).contains(srcMode)) { s.error = Words.ListCmdW.noList(Words.DbCmd.MODE_PREFIX + srcMode); return; }
-        s.describe = Words.DbCmd.inDb(Words.DbClipW.fromModeWill(srcMode, ids.size()));
+        s.describe = Words.DbCmd.inDb(Words.DbClipW.fromModeWill(srcMode, ids.size(), move));
         s.op = new ListCmd.Op() {
             @Override public String run(Library lib) {
                 Res r = ListRun.realRes(mode, new Work() {
@@ -672,7 +673,30 @@ final class DbListCmd {
                 if (r.error != null) lastFailed = true;
                 s.made = r.made;
                 s.entered = r.entered;
-                return r.error != null ? r.error : Words.DbCmd.inDb(r.text);
+                if (r.error != null) return r.error;
+                String said = Words.DbCmd.inDb(r.text);
+                if (!move || r.entered == null || r.entered.isEmpty()) return said;
+                final List<Long> in = r.entered;
+                Res out = ListRun.realRes(srcMode, new Work() {                  // מבנה 320: מה שנכנס — יוצא מהמקור (גיבוי לפני)
+                    @Override public Res run(Store t, Finder f) {
+                        Store.Item fl = from == 0 ? null : t.item(from);
+                        if (fl == null || fl.type != Store.LIST) return Res.err(Words.Db.LIST_GONE);
+                        int n = 0;
+                        for (Long id : in) {
+                            boolean there = false;
+                            for (Store.Member m : t.members(from)) if (m.item.id == id) there = true;
+                            if (!there) continue;
+                            Lists.removeFrom(t, from, id);
+                            n++;
+                        }
+                        return Res.ok(Words.DbClipW.movedOut(srcMode, n, in.size()));
+                    }
+                }, true, lib);
+                if (out.error != null) {
+                    lastFailed = true;
+                    return said + Words.DbClipW.notMovedOut(srcMode, out.error);
+                }
+                return said + out.text;
             }
         };
     }

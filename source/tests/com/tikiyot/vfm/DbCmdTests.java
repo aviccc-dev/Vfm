@@ -2060,7 +2060,6 @@ final class DbCmdTests {
                         String s319 = a319.error() != null ? a319.error() : a319.say(lib);
                         Manager.Act again319 = Manager.onListPaste(m319, m282, false, 0, java.util.Arrays.asList(id319[0]), id319[1], here, vars, lib);
                         String t319 = again319.error() != null ? again319.error() : again319.say(lib);
-                        Manager.Act mv319 = Manager.onListPaste(m319, m282, true, id319[0], java.util.Arrays.asList(id319[0]), id319[1], here, vars, lib);
                         Db.read(Db.app, m319, new Db.Use<Void>() {
                             @Override public Void run(SqlStore st) {
                                 DbScope.Res in = DbScope.in(st, m319, java.util.Arrays.asList("ניירת 307"));
@@ -2079,16 +2078,48 @@ final class DbCmdTests {
                         DbClip.put(m282, 0, c319, DbClip.COPY, false);
                         boolean copyOk319 = DbClip.cannot(m319) == null && m282.equals(DbClip.mode());
                         DbClip.put(m282, 0, c319, DbClip.MOVE, false);
-                        boolean moveNo319 = DbClip.cannot(m319) != null && DbClip.cannot(m282) == null;
+                        boolean moveNo319 = DbClip.cannot(m319) == null && DbClip.cannot(m282) == null;   // מבנה 320: גם העברה
                         DbClip.clear();
                         String scr319 = Files.readUtf8(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/DbListScreen.java"));
                         o.check("מבנה 319: הדבקה מהלוח באופן אחר — עותק עצמאי של הרשימה ושל מה שבתוכה (" + s319 + "; " + n319[1] + " קבצים מתוך " + n319[0]
-                                        + "); המקור לא השתנה; שם שכבר יש — מדולג ונאמר (" + t319 + "); העברה בין אופנים — שגיאה שאומרת להעתיק; הלוח — העתקה מותרת, העברה לא",
+                                        + "); המקור לא השתנה; שם שכבר יש — מדולג ונאמר (" + t319 + "); הלוח — מותר גם באופן אחר",
                                 id319[0] != 0 && id319[1] != 0 && a319.error() == null && !a319.failed && n319[0] > 0 && n319[1] == n319[0] && n319[3] == n319[2]
                                         && s319.contains(Words.DbClipW.GONE) && t319.contains(Words.DbCmd.SAME_NAME)
-                                        && Words.DbClipW.MOVE_ACROSS.equals(mv319.error()) && copyOk319 && moveNo319
+                                        && copyOk319 && moveNo319
                                         && scr319.contains("Manager.onListPaste(mode, DbClip.mode(), false, 0, copy, dest,"));
-                        go("המשך ()\nבטל אופן \"" + m319 + "\"\n", here, vars, lib);
+                        // מבנה 320 (המשתמש, 29.11.2026: "כן, גם העברה"): העברה בין אופנים — עותק ביעד, ואז יוצא מהרשימה שסומן בה, עם גיבוי לפני
+                        go("המשך ()\nאופן \"" + m319 + "\"\nצור רשימה \"מקור 320\" /בלי-לפתוח\nצור רשימה \"מקור 320/זזה 320\" /בלי-לפתוח\nצור רשימה \"מקור 320/נשארת 320\" /בלי-לפתוח\n"
+                                + "אופן \"" + m282 + "\"\n", here, vars, lib);
+                        final long[] id320 = new long[4];
+                        Db.read(Db.app, m319, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) {
+                                id320[0] = DbPaths.find(st, m319, java.util.Arrays.asList("מקור 320"));
+                                id320[1] = DbPaths.find(st, m319, java.util.Arrays.asList("מקור 320", "זזה 320"));
+                                return null;
+                            }
+                        });
+                        Db.read(Db.app, m282, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) { id320[2] = DbPaths.home(st); return null; }
+                        });
+                        int bk320 = Db.backupsOf(Db.app, m319).list().size();
+                        Manager.Act a320 = Manager.onListPaste(m282, m319, true, id320[0], java.util.Arrays.asList(id320[1], 987654321L), id320[2], here, vars, lib);
+                        String s320 = a320.error() != null ? a320.error() : a320.say(lib);
+                        final boolean[] ok320 = new boolean[3];
+                        Db.read(Db.app, m319, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) {
+                                ok320[0] = DbPaths.find(st, m319, java.util.Arrays.asList("מקור 320", "זזה 320")) == 0
+                                        && DbPaths.find(st, m319, java.util.Arrays.asList("מקור 320", "נשארת 320")) != 0;
+                                return null;
+                            }
+                        });
+                        Db.read(Db.app, m282, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) { ok320[1] = DbPaths.find(st, m282, java.util.Arrays.asList("זזה 320")) != 0; return null; }
+                        });
+                        o.check("מבנה 320: העברה בין אופנים מהלוח — העותק ביעד, והמקור יצא מהרשימה שסומן בה (" + s320 + "); מה שלידו נשאר; גיבוי של אופן המקור לפני",
+                                a320.error() == null && !a320.failed && ok320[0] && ok320[1] && s320.contains(Words.DbClipW.movedOut(m319, 1, 1).trim())
+                                        && Db.backupsOf(Db.app, m319).list().size() > bk320 && Words.DbClipW.notMovedOut("א", "ב").contains("העותק כאן נשאר")
+                                        && Words.DbClipW.fromModeWill("א", 2, true).contains("יועברו"));
+                        go("המשך ()\nבטל ידנית \"זזה 320\"\nבטל אופן \"" + m319 + "\"\n", here, vars, lib);
                     }
                     // מבנה 312: הניקוי — "בטל שחזור" לכל מה שחזר (האופן "שמור לתוכנה" נשאר, כמובן); והרשימה "שחזור" נשארת, ריקה
                     String c312 = String.valueOf(go("המשך ()\nבטל שחזור \"" + r309.list + "\"\nבטל שחזור \"" + r309.list + " (2)\"\nבטל שחזור \""
