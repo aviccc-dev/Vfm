@@ -2845,7 +2845,8 @@ public final class Tests {
         long now58 = 1800000000000L;
         for (int i = 0; i < 12; i++) all58.add(new Backups.Entry(new File("/x/e" + i + ".db"), Backups.BEFORE, Backups.OP_EDIT, false, now58 - i * 60000L));
         for (int i = 0; i < 10; i++) all58.add(new Backups.Entry(new File("/x/d" + i + ".db"), Backups.BEFORE, Backups.OP_DELETE, false, now58 - 86400000L - i * 60000L));
-        List<Backups.Entry> del58 = Backups.toDelete(all58);
+        List<Backups.Entry> del58 = Backups.byAge(all58);                       // מבנה 318: הסדר של מי יוצא קודם; מחיקה — רק בעומס
+        check("מבנה 318: בלי עומס — שום גיבוי אינו נמחק, גם לא ישן", Backups.toDelete(all58).isEmpty());
         int edits58 = 0, others58 = 0;
         for (Backups.Entry e : del58) { if (Backups.OP_EDIT.equals(e.op)) edits58++; else others58++; }
         check("מבנה 58: 12 עותקים לפני עריכה — 5 נשארים, והישנים נמחקים", edits58 == 7 && del58.get(0).when <= now58 - 5 * 60000L);

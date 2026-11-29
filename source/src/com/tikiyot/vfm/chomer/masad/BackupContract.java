@@ -380,10 +380,15 @@ public final class BackupContract {
             if (e.kind.equals(Backups.DAILY)) daily++;
             if (e.kind.equals(Backups.TEXT)) text++;
         }
-        ck("prune: 7 daily + one for each of 4 weeks", daily == Backups.KEEP_DAILY + Backups.KEEP_WEEKS);
-        ck("prune: 5 text backups", text == Backups.KEEP_TEXT);
+        // מבנה 318 (המשתמש, 29.11.2026: "המחיקה תהיה רק אם נוצר עומס"): 49 ימים של גיבויים, בלי עומס — שום דבר לא נמחק
+        ck("prune: no load — nothing is deleted by age (" + daily + " daily, " + text + " text)", daily >= 49 && text > Backups.KEEP_TEXT
+                && Backups.toDelete(bk.list()).isEmpty() && bk.list().size() <= Backups.LOAD_FILES);
         ck("prune: manual and damaged are kept", count(bk.list(), Backups.MANUAL) == 2 && count(bk.list(), Backups.DAMAGED) == 1);
         ck("prune: a file that is not ours is kept", mine.isFile());
+        int had = bk.list().size();
+        List<String> gone = bk.prune(had - 5, Long.MAX_VALUE);                   // עומס: 5 יותר מדי — יוצאים 5, הישנים (ובהם הקובץ הזר מ־2020)
+        ck("prune: under load — exactly what is over goes, oldest first (" + gone + ")", gone.size() == 5 && bk.list().size() == had - 5
+                && gone.contains(stray.getName()) && count(bk.list(), Backups.MANUAL) == 2 && count(bk.list(), Backups.DAMAGED) == 1);
         int[] v2 = bk.verifyAll(bk.list());
         ck("prune: the record follows (no bad, only the changed one)", v2[2] == 0 && v2[1] <= 1);
     }
@@ -394,7 +399,24 @@ public final class BackupContract {
         for (int i = 0; i < 15; i++) all.add(entry(Backups.BEFORE, Backups.OP_DELETE, NOW - i * 3600000L, false));
         for (int i = 0; i < 8; i++) all.add(entry(Backups.TEXT, null, NOW - i * 7 * DAY, true));
         for (int i = 0; i < 20; i++) all.add(entry(Backups.MANUAL, null, NOW - i * DAY, false));
-        List<Backups.Entry> del = Backups.toDelete(all);
+        // מבנה 318: 103 קבצים — עומס (מעל LOAD_FILES): יוצאים רק 3, הישנים ביותר מתוך מה שכלל הזמן מסמן; ידניים — לעולם לא
+        List<Backups.Entry> over = Backups.toDelete(all);
+        boolean oldest = over.size() == 3;
+        for (Backups.Entry e : over) if (!e.kind.equals(Backups.DAILY) || e.when > NOW - 57 * DAY) oldest = false;
+        ck("load: 103 files — only 3 go, the oldest dailies (" + over.size() + ")", all.size() == 103 && oldest);
+        ck("load: under the limit — nothing", Backups.toDelete(all, 103, Long.MAX_VALUE).isEmpty());
+        for (Backups.Entry e : all) e.bytes = 1000;
+        List<Backups.Entry> big = Backups.toDelete(all, 1000, 50000);          // 103,000 בתים, מותר 50,000 — יוצאים 53
+        ck("load: by size — just enough go (" + big.size() + "), never manual", big.size() == 53 && count(big, Backups.MANUAL) == 0);
+        List<Backups.Entry> tiny = Backups.toDelete(all, 1, 1);                // עומס שאי אפשר להוריד: הידניים וה־3 האחרונים נשארים
+        int autoDb = 0;
+        for (Backups.Entry e : all) if (!e.text && !e.kind.equals(Backups.MANUAL)) autoDb++;
+        ck("load: even at the extreme — manual and the newest " + Backups.KEEP_LAST + " automatic copies stay (" + tiny.size() + ")",
+                count(tiny, Backups.MANUAL) == 0 && tiny.size() == all.size() - 20 - Backups.KEEP_LAST && autoDb > Backups.KEEP_LAST);
+        boolean lastKept = true;
+        for (Backups.Entry e : tiny) if (e.kind.equals(Backups.BEFORE) && e.when > NOW - 3 * 3600000L) lastKept = false;
+        ck("load: the newest automatic copies are the ones kept", lastKept);
+        List<Backups.Entry> del = Backups.byAge(all);
         ck("retention: daily — 60 made, 11 kept", count(del, Backups.DAILY) == 49);
         ck("retention: before — 15 made, 10 kept", count(del, Backups.BEFORE) == 5);
         ck("retention: text — 8 made, 5 kept", count(del, Backups.TEXT) == 3);
@@ -404,7 +426,7 @@ public final class BackupContract {
         ck("retention: the newest 7 days are kept", newestKept);
         List<Backups.Entry> few = new ArrayList<Backups.Entry>();
         for (int i = 0; i < 3; i++) few.add(entry(Backups.DAILY, null, NOW - i * DAY, false));
-        ck("retention: few — nothing deleted", Backups.toDelete(few).isEmpty());
+        ck("retention: few — nothing deleted", Backups.byAge(few).isEmpty() && Backups.toDelete(few).isEmpty());
     }
 
     private void names() {

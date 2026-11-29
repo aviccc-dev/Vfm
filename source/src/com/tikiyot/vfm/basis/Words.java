@@ -2941,7 +2941,7 @@ public final class Words {
         public static final String DAMAGED_HINT = "אפשר לפתוח את האופן חדש: המסד הפגום יישמר קודם, כמו שהוא, בתיקיית הגיבויים, והגיבוי האחרון התקין יחזור לרשימה \"שחזור\".";
 
         public static String backupsSub(int n, String newest) {
-            return "עותק יומי כשיש שינוי, ולפני פעולות מוחקות · " + n + " קבצים · האחרון " + newest;
+            return "עותק יומי כשיש שינוי, ולפני פעולות מוחקות; ישנים נמחקים רק כשמצטבר עומס · " + n + " קבצים · האחרון " + newest;
         }
 
         public static String backupsTitle(String mode) {

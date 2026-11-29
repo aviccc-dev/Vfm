@@ -352,11 +352,15 @@ final class Backups {
 
     // ---------- מחיקת ישנים ----------
 
-    /** מוחק לפי הכללים. מחזיר את שמות הקבצים שנמחקו. */
+    /** מוחק רק כשיש עומס (toDelete, מבנה 318). מחזיר את שמות הקבצים שנמחקו. */
     List<String> prune() {
+        return prune(LOAD_FILES, LOAD_BYTES);
+    }
+
+    List<String> prune(int maxFiles, long maxBytes) {
         synchronized (LOCK) {
             List<String> gone = new ArrayList<String>();
-            List<Entry> del = toDelete(list());
+            List<Entry> del = toDelete(list(), maxFiles, maxBytes);
             if (del.isEmpty()) return gone;
             Record rec = readRecord();
             for (Entry e : del) {
@@ -375,10 +379,59 @@ final class Backups {
     }
 
     /**
-     * מה למחוק (פונקציה טהורה): יומיים — מעבר ל־7 האחרונים, חוץ מהאחרון בכל אחד מ־4 השבועות שלפניהם; "לפני" — מעבר ל־10 (לפני עריכה — בנפרד, מעבר ל־5);
-     * טקסט — מעבר ל־5. ידניים ופגומים — לעולם לא.
+     * מבנה 318 (המשתמש, 29.11.2026: "למה צריך למחוק לפי זמן. המחיקה תהיה רק אם נוצר עומס על הגיבויים והמקום שהם תופסים"): כל עוד אין
+     * עומס — שום גיבוי אינו נמחק. עומס: יותר מ־LOAD_FILES קבצים בתיקיית הגיבויים של האופן, או יותר מ־LOAD_BYTES. (המספרים — Claude קבע.)
      */
+    static final int LOAD_FILES = 100, KEEP_LAST = 3;
+    static final long LOAD_BYTES = 50L << 20;
+
     static List<Entry> toDelete(List<Entry> all) {
+        return toDelete(all, LOAD_FILES, LOAD_BYTES);
+    }
+
+    /**
+     * מה למחוק (פונקציה טהורה): אין עומס — כלום. יש — רק עד שהעומס יורד, מהישן לחדש: קודם מה שכלל הזמן הישן היה מוחק (byAge — הפחות
+     * חשובים), ואחריהם שאר האוטומטיים. ידניים ופגומים — לעולם לא; ו־KEEP_LAST העותקים האוטומטיים האחרונים — תמיד נשארים.
+     */
+    static List<Entry> toDelete(List<Entry> all, int maxFiles, long maxBytes) {
+        List<Entry> out = new ArrayList<Entry>();
+        int files = all.size();
+        long bytes = 0;
+        for (Entry e : all) bytes += size(e);
+        if (files <= maxFiles && bytes <= maxBytes) return out;
+        Comparator<Entry> oldestFirst = Collections.reverseOrder(NEWEST_FIRST);
+        List<Entry> order = byAge(all);
+        Collections.sort(order, oldestFirst);
+        Set<Entry> taken = new HashSet<Entry>(order);
+        List<Entry> rest = new ArrayList<Entry>(), newest = new ArrayList<Entry>(all);
+        Collections.sort(newest, NEWEST_FIRST);
+        int kept = 0;
+        for (Entry e : newest) {
+            boolean auto = e.kind.equals(DAILY) || e.kind.equals(BEFORE) || e.kind.equals(TEXT);
+            if (!auto || taken.contains(e)) continue;
+            if (!e.text && kept++ < KEEP_LAST) continue;
+            rest.add(e);
+        }
+        Collections.sort(rest, oldestFirst);
+        order.addAll(rest);
+        for (Entry e : order) {
+            if (files <= maxFiles && bytes <= maxBytes) break;
+            out.add(e);
+            files--;
+            bytes -= size(e);
+        }
+        return out;
+    }
+
+    private static long size(Entry e) {
+        return e.bytes >= 0 ? e.bytes : e.file.length();
+    }
+
+    /**
+     * הסדר של מי יוצא קודם כשיש עומס (עד מבנה 318 — כלל המחיקה עצמו): יומיים — מעבר ל־7 האחרונים, חוץ מהאחרון בכל אחד מ־4 השבועות
+     * שלפניהם; "לפני" — מעבר ל־10 (לפני עריכה — 5); טקסט — מעבר ל־5.
+     */
+    static List<Entry> byAge(List<Entry> all) {
         List<Entry> sorted = new ArrayList<Entry>(all);
         Collections.sort(sorted, NEWEST_FIRST);
         List<Entry> out = new ArrayList<Entry>();
