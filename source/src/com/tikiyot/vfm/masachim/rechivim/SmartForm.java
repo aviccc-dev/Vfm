@@ -26,6 +26,11 @@ public final class SmartForm {
      * מבנה 281 (אפיון החיפוש, 7–8; המשתמש: "כאשר אני נוגע בשורת החיפוש, מה שקיים בה נצבע" · "הכל"): שורת החיפוש — נגיעה ראשונה
      * בוחרת את כל מה שכתוב (הקלדה מחליפה; נגיעה נוספת — הסמן במקום), ו־✕ בקצה מנקה בנגיעה אחת (רק כשיש מה לנקות).
      */
+    /** מבנה 314: התנאי שנכתב — מה שבחלקים, ואחריו המילים שבשורה. מקום אחד: חלונית החיפוש והטופס של ➕ רשימה חכמה. */
+    static String written(Parts p, String words) {
+        return SmartLists.join(p == null ? "" : p.build(), words);
+    }
+
     /** מבנה 306: כל שינוי בשדה — מריץ. */
     public static void onChange(EditText field, final Runnable run) {
         field.addTextChangedListener(new TextWatcher() {

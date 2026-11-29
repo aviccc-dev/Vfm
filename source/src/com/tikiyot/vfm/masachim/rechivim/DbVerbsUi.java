@@ -199,22 +199,18 @@ final class DbVerbsUi {
     }
 
     /**
-     * רשימה חכמה חדשה בתוך in (0 — בתוך הבית, אם יש). מבנה 291 (אפיון החיפוש, 6 — מקום אחד לעריכה): בחלונית של מסך החיפוש —
-     * מגדירים, רואים מה נמצא, ו"💾 שמירה" יוצרת אותה כאן (SearchSave). כפולים — אפשרות נוספת באותה בחירה (מ0.28, המשתמש: "כפולים אמור
-     * להיות באותו תפריט של רשימה חכמה בתור עוד אופציה"), בטופס שלהם.
+     * מבנה 314 (המשתמש, 29.11.2026: "ב — בהוספת רשימה חכמה לחלון המרכזי. רק בחיפוש נשאר כמו שזה כעת"): ➕ רשימה חכמה — הטופס
+     * (SmartNew), במקום שעומדים בו; כפולים — בראש הטופס. עד כאן (291–313): בחירה, ואז חלונית החיפוש.
      */
     static void newSmart(final Activity a, final String mode, final long in) {
-        Ui.options(a, Words.Main.ADD_SMART, new String[]{Words.Find.NEW_SMART, Words.Find.NEW_DUPS}, new android.content.DialogInterface.OnClickListener() {
-            @Override public void onClick(android.content.DialogInterface d, int w) {
-                if (w == 0) {
-                    SearchScreen.newSmart(a, mode, in);
-                    return;
-                }
-                Func f = Func.byKind(Target.KIND_DUP);
-                if (f != null) f.configure(a, null, null, new Func.Done() {
-                    @Override public void ok(String name, Target t) { saveDups(a, mode, in, name, t); }
-                });
-            }
+        SmartNew.show(a, mode, in);
+    }
+
+    /** מבנה 314: כפולים — הטופס של הכלי (FnDup), ונשמר כקובץ פקודות קטן בתוך הרשימה (saveDups). */
+    static void newDups(final Activity a, final String mode, final long in) {
+        Func f = Func.byKind(Target.KIND_DUP);
+        if (f != null) f.configure(a, null, null, new Func.Done() {
+            @Override public void ok(String name, Target t) { saveDups(a, mode, in, name, t); }
         });
     }
 

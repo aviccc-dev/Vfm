@@ -248,9 +248,14 @@ public final class Words {
         /** מבנה 292: העורך מבקש תנאי — "✓ לבחור". */
         public static final String PICK = "✓ לבחור";
 
-        /** מבנה 291: רשימה חכמה חדשה — בחלונית של החיפוש; כפולים — אפשרות באותה בחירה. מבנה 313: הנוסח — לפי מה שבוחרים, לא איפה. */
-        public static final String NEW_SMART = "✨ רשימה חכמה — לפי תנאים", NEW_DUPS = "👯 כפולים",
+        /** מבנה 314: הטופס של ➕ רשימה חכמה (SmartNew) — השם, המילים, ו"👯 כפולים…" בראשו. */
+        public static final String NEW_NAME = "שם הרשימה", NEW_WORDS = "מילים (כמו בשורת החיפוש)", NEW_DUPS = "👯 כפולים…",
                 NEW_SMART_TITLE = "רשימה חכמה חדשה";
+
+        /** מבנה 314: בטופס של ➕ — המיון והתצוגה שנבחרו. */
+        public static String chosen(String sort, String view) {
+            return "↕ " + sort + " · ▦ " + (view == null || view.isEmpty() ? "רגילה" : view);
+        }
 
         /** ✨ — מוכנה; ⚡ — רשימה חכמה של האופן. */
         public static String template(String name, boolean ready) {

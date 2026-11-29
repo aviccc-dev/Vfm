@@ -33,7 +33,12 @@ final class PanelTools {
     private PanelTools() { }
 
     /** השורה — Flow (גולשת לשורה הבאה כשאין מקום). mode — האופן שממנו נטענות הרשימות החכמות (null — רק המוכנות). */
-    static View row(final Activity a, final String mode, final Host host) {
+    static View row(Activity a, String mode, Host host) {
+        return row(a, mode, host, true);
+    }
+
+    /** מבנה 314: saveAs = false — בלי "💾 שמירה בשם" (בטופס של ➕ רשימה חכמה — יש "שמירה" של הטופס). */
+    static View row(final Activity a, final String mode, final Host host, boolean saveAs) {
         Flow f = new Flow(a, 6, 4);
         f.addView(button(a, Words.Find.LOAD, new Runnable() {
             @Override public void run() { pick(a, mode, host); }
@@ -46,7 +51,7 @@ final class PanelTools {
         }));
         final Runnable here = host.saveHere();
         if (here != null) f.addView(button(a, host.hereLabel(), here));
-        f.addView(button(a, Words.Find.SAVE_AS_B, new Runnable() {
+        if (saveAs) f.addView(button(a, Words.Find.SAVE_AS_B, new Runnable() {
             @Override public void run() { host.saveAs(); }
         }));
         f.addView(button(a, Words.Find.SYMBOLS_B, new Runnable() {             // מבנה 295

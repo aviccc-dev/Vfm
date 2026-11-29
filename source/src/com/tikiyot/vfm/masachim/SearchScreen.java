@@ -680,7 +680,7 @@ public class SearchScreen extends Activity implements Clip.Holder, PlaceChip.Pla
     }
 
     private String written() {
-        return SmartLists.join(parts == null ? "" : parts.build(), input.getText().toString());
+        return SmartForm.written(parts, input.getText().toString());         // מבנה 314: אותו כלל כמו בטופס של ➕
     }
 
     private String withPlace(String q) {

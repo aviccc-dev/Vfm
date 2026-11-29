@@ -357,12 +357,12 @@ public final class Tests {
                         && Search.historyOf("").isEmpty() && Search.historyOf(null).isEmpty());
         // מבנה 313 (המשתמש, 29.11.2026): ברשימה חכמה חדשה — התנאים ראשונים בחלונית, ואין היסטוריה; בכל השאר — כמו שהיה
         int bx313 = hs284.indexOf("LinearLayout box = Ui.form(this);"), pt313 = hs284.indexOf("box.addView(PanelTools.row(", bx313);
-        check("מבנה 313: רשימה חכמה חדשה — התנאים לפני הכפתורים, בלי היסטוריה; חיפוש ורשימה קיימת — הכפתורים קודם; הבחירה אומרת \"לפי תנאים\"",
+        check("מבנה 313: רשימה חכמה חדשה — התנאים לפני הכפתורים, בלי היסטוריה; חיפוש ורשימה קיימת — הכפתורים קודם",
                 bx313 > 0 && pt313 > bx313 && hs284.substring(bx313, pt313).contains("if (saves.isNew()) parts.addTo(this, box);")
                         && hs284.indexOf("if (!saves.isNew()) parts.addTo(this, box);", pt313) > pt313
                         && hs284.split("parts\\.addTo\\(this, box\\)", -1).length - 1 == 2 && hs284.contains("if (!fixed && !saves.isNew()) {")
                         && hs284.indexOf("saves.read(getIntent());") > 0 && hs284.indexOf("saves.read(getIntent());") < hs284.indexOf("if (!fixed && !saves.isNew()) {")
-                        && Words.Find.NEW_SMART.contains("לפי תנאים") && !Words.Find.NEW_SMART.contains("חיפוש"));
+                        );
         check("מבנה 284: המסך — היסטוריה רק בחיפוש (לא ברשימה חכמה), מתחת לשורה ריקה; נכנס אליה מה שבשורה כשפותחים תוצאה, ב\"חפש\" "
                         + "שבמקלדת וביציאה; הכמות — בחלונית ההגדרות",
                 hs284.contains("if (!fixed && !saves.isNew()) {") && hs284.contains("new HistoryBox(this, Search.historyOf(setting(SmartLists.HISTORY, \"\"))")
@@ -397,10 +397,24 @@ public final class Tests {
         String vu291 = read(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/rechivim/DbVerbsUi.java"));
         check("מבנה 291: רשימה חכמה חדשה — בחלונית של החיפוש (פתוחה), ו\"💾 שמירה\" יוצרת אותה בתוך הרשימה שממנה באו, דרך המנהל; "
                         + "כפולים — אפשרות באותה בחירה; הלשוניות והטופס הנפרד ליצירה ולעריכה — יצאו",
-                vu291.contains("SearchScreen.newSmart(a, mode, in);") && vu291.contains("Func.byKind(Target.KIND_DUP)") && !vu291.contains("DbSmartForm.showNew(")
+                vu291.contains("Func.byKind(Target.KIND_DUP)") && !vu291.contains("DbSmartForm.showNew(")
                         && ss287.contains("DbVerbsUi.makeSmart(s, newMode, newIn, r,") && ss287.contains("boolean open = saves.isNew();")
                         && !new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/rechivim/SearchTabs.java").exists()
                         && !read(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/rechivim/DbSmartForm.java")).contains("static void show("));
+        // מבנה 314 (המשתמש, 29.11.2026: "ב — בהוספת רשימה חכמה לחלון המרכזי. רק בחיפוש נשאר כמו שזה כעת. התוכן אמור להיות לכאורה
+        // שווה, הצורה שונה"): ➕ רשימה חכמה — טופס אחד; התוכן מאותם חלקים כמו החלונית, והשמירה באותו כלל
+        String sn314 = read(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/rechivim/SmartNew.java"));
+        int ns314 = vu291.indexOf("static void newSmart(");
+        check("מבנה 314: ➕ רשימה חכמה — הטופס (שם, שורה, אותם חלקים כמו החלונית, לטעון/מיון/תצוגה/סימנים, 👯 כפולים בראשו); השמירה — אותו כלל "
+                        + "(written, orAll, noKind) ודרך המנהל; בחיפוש — כמו שהיה",
+                ns314 > 0 && vu291.substring(ns314, vu291.indexOf("\n    }", ns314)).contains("SmartNew.show(a, mode, in);") && !vu291.contains("Ui.options(a, Words.Main.ADD_SMART")
+                        && sn314.contains("parts.addTo(a, box);") && sn314.contains("PanelTools.row(a, mode, new PanelTools.Host() {")
+                        && sn314.contains("}, false));") && sn314.contains("SmartForm.fieldRow(a, words)")
+                        && sn314.contains("r.cond = SmartLists.orAll(SmartForm.written(parts, words.getText().toString()));") && sn314.contains("if (parts.noKind()) {")
+                        && sn314.contains("DbVerbsUi.makeSmart(a, mode, in, r,") && sn314.contains("DbVerbsUi.newDups(a, mode, in);")
+                        && !sn314.contains("Db.write(") && !sn314.contains("Manager.")
+                        && only290.contains("return SmartForm.written(parts, input.getText().toString());")
+                        && SmartForm.written(null, " דוח ").equals("דוח") && Words.Find.chosen("שם", "").contains("רגילה"));
         String lab292 = read(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/LabScreen.java"));
         check("מבנה 292: העורך מבקש תנאי לשורה \"צור רשימה חכמה\" — בחלונית של החיפוש (\"✓ לבחור\"): מחזיר שם, תנאי, מיון ותצוגה, בלי לשמור, "
                         + "והתנאי — בלי המקום ובלי להחליף את %כאן%; ביטול — בלי תשובה",
