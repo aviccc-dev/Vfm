@@ -418,6 +418,13 @@ public final class Tests {
         check("מבנה 315: \"רשימה חכמה חדשה\" במסך החיפוש ירדה (אין מי שקורא לה מאז 314) — רשימה חכמה נוצרת בטופס, או ב\"שמירה בשם\"",
                 !ss287.contains("EXTRA_NEW_MODE") && !ss287.contains("EXTRA_NEW_IN") && !ss287.contains("newMode") && !ss287.contains("saveNew(")
                         && !ss287.contains("static void newSmart(") && ss287.contains("return smartId != 0 || pick;"));
+        String mu322 = read(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/rechivim/ModesUi.java"));
+        check("מבנה 322: שינוי שם ומחיקה של אופן מהמסך — מתפריט האופנים; שתיהן שורות של פקודה דרך המנהל, והמסך אינו נוגע במסד בעצמו",
+                dl287.contains("ModesUi.manage(DbListScreen.this, null);") && dl287.contains("labels.add(Words.Db.MODES_MANAGE);")
+                        && mu322.contains("Manager.onVerbLine(line,") && mu322.contains("Verbs.UPDATE + \" \" + Verbs.MODE_WORD") && mu322.contains("Words.DbCmd.N_DROP_MODE + ")
+                        && !mu322.contains("Db.renameMode") && !mu322.contains("Db.write(") && !mu322.contains("deleteDatabase")
+                        && Verbs.parse("עדכן אופן \"א\" /שם:\"ב\"").error == null && "ב".equals(Verbs.parse("עדכן אופן \"א\" /שם:\"ב\"").edit.get(Verbs.E_NAME))
+                        && Verbs.parse("עדכן אופן \"א\"").error != null && Words.Db.MODE_DELETE_WHAT.contains("לסל"));
         String lab292 = read(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/LabScreen.java"));
         check("מבנה 292: העורך מבקש תנאי לשורה \"צור רשימה חכמה\" — בחלונית של החיפוש (\"✓ לבחור\"): מחזיר שם, תנאי, מיון ותצוגה, בלי לשמור, "
                         + "והתנאי — בלי המקום ובלי להחליף את %כאן%; ביטול — בלי תשובה",

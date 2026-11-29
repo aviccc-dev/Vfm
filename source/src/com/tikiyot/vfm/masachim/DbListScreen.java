@@ -385,11 +385,13 @@ public class DbListScreen extends ListScreen<Store.Member> implements Ui.Colors,
         final int count = all.size();
         labels.add(Words.Db.MODE_NEW);                                        // מ0.29: אופן חדש, ושחזור הדוגמאות (באג 1)
         labels.add(Words.Db.EXAMPLES_RESTORE);
+        labels.add(Words.Db.MODES_MANAGE);                                    // מבנה 322: שינוי שם ומחיקה של אופן
         Ui.list(this, Words.Db.MODE_PICK, labels, new android.content.DialogInterface.OnClickListener() {
             @Override
             public void onClick(android.content.DialogInterface d, int which) {
                 if (which == count) { newMode(); return; }
                 if (which == count + 1) { askRestoreExamples(); return; }
+                if (which == count + 2) { ModesUi.manage(DbListScreen.this, null); return; }
                 String m = all.get(which);
                 if (m.equals(mode)) return;
                 Db.saveMode(DbListScreen.this, m);

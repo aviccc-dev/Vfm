@@ -2910,6 +2910,10 @@ public final class Words {
         }
 
         public static final String MODE_PICK = "אופן עבודה (לכל אופן מסד משלו)";
+        /** מבנה 322: ניהול האופנים מהמסך — שינוי שם ומחיקה. */
+        public static final String MODES_MANAGE = "⚙ שינוי שם / מחיקה של אופן…", MODES_MANAGE_PICK = "איזה אופן?",
+                MODE_RENAME = "✏ שינוי שם", MODE_DELETE = "🗑 מחיקת האופן",
+                MODE_DELETE_WHAT = "המסד של האופן יימחק, עם כל הרשימות שבו. הגיבויים שלו ותיקיית ההגדרות שלו יעברו לסל — משם אפשר להחזיר.";
 
         public static String modeButton(String mode) {
             return "אופן עבודה: " + mode + " ▾";

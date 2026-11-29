@@ -125,7 +125,7 @@ final class ModeCmds {
         if (old.equals(Db.MENUS_MODE)) { s.error = Words.DbCmd.renModeSystem(old); return; }
         if (old.equals(name)) { s.noop = true; s.describe = Words.DbCmd.renModeSame(old); return; }
         if (sim.hasMode(name) || Db.modeState(Db.app, name) != Db.MODE_NEW || Modes.dirOf(name).exists()) { s.error = Words.DbCmd.renModeTaken(name); return; }
-        if (Db.inUse(old) || old.equals(sim.mode) || old.equals(Db.currentMode) || old.equals(Modes.current())) { s.error = Words.DbCmd.renModeOpen(old); return; }
+        if (Db.inUse(old) || old.equals(sim.mode) || old.equals(Modes.current())) { s.error = Words.DbCmd.renModeOpen(old); return; }
         Store had = sim.dbs.remove(old);
         if (had == null && !sim.created.contains(old)) {
             try {
