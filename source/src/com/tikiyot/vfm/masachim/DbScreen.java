@@ -618,104 +618,59 @@ public class DbScreen extends Activity {
                 }).setNegativeButton(Words.CANCEL, null).show();
     }
 
-    /** בונה מסד מהגיבוי (ברקע, בקובץ נפרד), מציג מה יש בו מול מה שיש עכשיו, ורק אחרי אישור מחליף. */
-    private void restoreAsk(final Backups.Entry e, int state) {
-        if (state == Backups.KEPT_DAMAGED) {
-            new AlertDialog.Builder(this).setMessage(Words.Db.KEPT_DAMAGED_INFO).setPositiveButton(Words.OK, null).show();
-            return;
-        }
-        if (state == Backups.BAD) {
-            new AlertDialog.Builder(this).setMessage(Words.Db.BACKUP_BAD).setPositiveButton(Words.OK, null).show();
-            return;
-        }
-        if (state == Backups.CHANGED) Ui.toast(this, Words.Db.BACKUP_CHANGED_WARN);
-        final String m = mode;
-        final File db = Db.dbFile(this, m), built = new File(db.getPath() + ".restore");
-        final AlertDialog wait = new AlertDialog.Builder(this).setMessage(Words.Db.RESTORE_BUILDING).setCancelable(false).show();
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                Backups.Built b = null;
-                String err = null;
-                try {
-                    b = Backups.build(e.file, built, new IdCounter(Db.counterFile()), e.content);
-                } catch (Throwable t) {
-                    Log.e("DbScreen.restore.build", t);
-                    err = String.valueOf(t.getMessage());
-                }
-                final Backups.Built res = b;
-                final String error = err;
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        wait.dismiss();
-                        if (isFinishing() || !m.equals(mode)) {
-                            android.database.sqlite.SQLiteDatabase.deleteDatabase(built);
-                            return;
-                        }
-                        if (error != null) {
-                            new AlertDialog.Builder(DbScreen.this).setMessage(Words.Db.restoreFailed(error)).setPositiveButton(Words.OK, null).show();
-                            return;
-                        }
-                        SqlStore s = store;
-                        String label = Backups.kindLabel(e.kind, e.op, e.text) + " · " + when(e);
-                        String q = Words.Db.restoreQuestion(label, res.lists, res.items, s == null ? 0 : s.lists().size(),
-                                s == null ? 0 : s.itemCount(), s == null);
-                        new AlertDialog.Builder(DbScreen.this).setMessage(q).setCancelable(false)
-                                .setPositiveButton(Words.Db.RESTORE_YES, new DialogInterface.OnClickListener() {
-                                    @Override public void onClick(DialogInterface d, int w) { restoreRun(built, db); }
-                                })
-                                .setNegativeButton(Words.CANCEL, new DialogInterface.OnClickListener() {
-                                    @Override public void onClick(DialogInterface d, int w) { android.database.sqlite.SQLiteDatabase.deleteDatabase(built); }
-                                }).show();
-                    }
-                });
-            }
-        }).start();
-    }
-
-    /** קודם שומרים את המסד הנוכחי (או הפגום, כמו שהוא), אחר כך מחליפים ופותחים מחדש. */
-    private void restoreRun(File built, File db) {
-        try {
-            long now = System.currentTimeMillis();
-            if (store != null) backups(mode).before(store, Backups.OP_RESTORE, now);
-            else if (db.isFile()) backups(mode).keepDamaged(db, now);
-        } catch (Throwable t) {
-            Log.e("DbScreen.restore.before", t);
-            android.database.sqlite.SQLiteDatabase.deleteDatabase(built);
-            new AlertDialog.Builder(this).setMessage(Words.Db.restoreFailed(Words.Db.backupBeforeFailed(String.valueOf(t.getMessage()))))
-                    .setPositiveButton(Words.OK, null).show();
-            return;
-        }
-        closeStore();
-        try {
-            Backups.swap(built, db);
-        } catch (Throwable t) {
-            Log.e("DbScreen.restore.swap", t);
-            android.database.sqlite.SQLiteDatabase.deleteDatabase(built);
-            new AlertDialog.Builder(this).setMessage(Words.Db.restoreFailed(String.valueOf(t.getMessage()))).setPositiveButton(Words.OK, null).show();
-            refresh();
-            return;
-        }
-        path.clear();
-        damaged = null;
-        Ui.toast(this, Words.Db.RESTORED_DB);
-        // מ0.32 (מ13): אחרי שחזור — הכול נפתח מחדש, כמו כפתור "בית"; מסך שנשאר פתוח היה מציג את המסד הישן, וכתיבה בו נעלמה
-        Db.saveMode(this, mode);
-        startFresh(this);
-    }
-
-    /** המסד פגום: לא פותחים ולא כותבים; מציעים לשחזר מגיבוי. */
+    /**
+     * המסד פגום: לא פותחים ולא כותבים. מבנה 317 (המשתמש, 28.11.2026: "כן"): מציעים לפתוח את האופן חדש — המסד הפגום נשמר בצד,
+     * והגיבוי האחרון התקין חוזר לרשימה "שחזור". עד כאן: החלפה של המסד בגיבוי, במקומו.
+     */
     private void showDamaged() {
         status.setText(Words.Db.damaged(mode, damaged));
         crumb.setText(Words.Db.ALL_LISTS);
         hint.setText(Words.Db.DAMAGED_HINT);
         buttons.removeAllViews();
-        buttons.addView(button(Words.Db.RESTORE_FROM_BACKUP, new Runnable() {
-            @Override public void run() { backupMenu(); }
+        buttons.addView(button(Words.Db.DAMAGED_OPEN_NEW, new Runnable() {
+            @Override public void run() { openDamagedNew(); }
         }));
         rows.removeAllViews();
         rows.addView(backupsRow());
+    }
+
+    /** שואלים, ואז "צור אופן "<האופן>" /מגיבוי" דרך המנהל — כמו בקובץ פקודות. כאן: האישור, ההמתנה וההודעה; אחריה הכול נפתח מחדש. */
+    private void openDamagedNew() {
+        final String m = mode;
+        new AlertDialog.Builder(this).setMessage(Words.Db.damagedAsk(m, DbRestore.LIST, DbRestore.MODE))
+                .setPositiveButton(Words.Db.DAMAGED_OPEN_NEW, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        final Library lib = Library.get(DbScreen.this);
+                        String line = Verbs.CREATE + " " + Verbs.MODE_WORD + " \"" + m + "\" " + Verbs.FROM_BACKUP;
+                        final Manager.Act act = Manager.onVerbLine(line, Paths.work(), BatchUi.vars(DbScreen.this, Paths.work()), lib);
+                        if (act.error() != null) {
+                            Ui.toast(DbScreen.this, act.error());
+                            return;
+                        }
+                        final AlertDialog wait = new AlertDialog.Builder(DbScreen.this).setMessage(Words.Db.RESTORE_TO_LIST_WAIT).setCancelable(false).show();
+                        new Thread(new Runnable() {
+                            @Override
+                            public void run() {
+                                final String text = act.say(lib);
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        wait.dismiss();
+                                        if (isFinishing()) return;
+                                        new AlertDialog.Builder(DbScreen.this).setMessage(text).setCancelable(false)
+                                                .setPositiveButton(Words.OK, new DialogInterface.OnClickListener() {
+                                                    @Override public void onClick(DialogInterface d2, int w2) {
+                                                        Db.saveMode(DbScreen.this, m);   // הכול נפתח מחדש, כמו כפתור "בית" (מ0.32)
+                                                        startFresh(DbScreen.this);
+                                                    }
+                                                }).show();
+                                    }
+                                });
+                            }
+                        }).start();
+                    }
+                }).setNegativeButton(Words.CANCEL, null).show();
     }
 
     // ---------- בדיקה מלאה (מ0.2.2) ----------

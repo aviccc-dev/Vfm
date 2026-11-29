@@ -2718,6 +2718,16 @@ public final class Words {
             return "ייווצר אופן חדש: \"" + n + "\", והגיבוי האחרון של אופן בשם הזה יוחזר לרשימה חדשה בתוך \"" + list + "\"";
         }
 
+        /** מבנה 317: "צור אופן" על אופן שהמסד שלו פגום. */
+        public static String modeDamagedWill(String n, boolean back, String list) {
+            return "המסד של האופן \"" + n + "\" פגום — הוא יישמר בצד כמו שהוא, והאופן ייפתח חדש וריק"
+                    + (back ? "; הגיבוי האחרון התקין יוחזר לרשימה חדשה בתוך \"" + list + "\"" : "");
+        }
+
+        public static String modeDamagedDone(String n) {
+            return "המסד הפגום של \"" + n + "\" נשמר בצד (בתיקיית הגיבויים), והאופן נפתח חדש";
+        }
+
         public static String modeBackupLeft(String n, String list) {
             return " · נשאר גיבוי של אופן בשם הזה. להחזיר אותו לרשימה \"" + list + "\": שחזר גיבוי \"" + n + "\"";
         }
@@ -2919,14 +2929,16 @@ public final class Words {
             return "להחזיר את הגיבוי של \"" + mode + "\" מ־" + when + "?\n\nהוא יחזור לרשימה חדשה בתוך \"" + list + "\" שבאופן \"" + to
                     + "\", ומשם אפשר להעתיק מה שצריך. האופן \"" + mode + "\" לא ישתנה.";
         }
-        public static final String RESTORE_BUILDING = "בונה מסד מהגיבוי ובודק אותו. המסד הנוכחי עוד לא משתנה…";
-        public static final String RESTORE_YES = "♻️ שחזור";
-        public static final String RESTORE_FROM_BACKUP = "♻️ שחזור מגיבוי";
-        public static final String RESTORED_DB = "המסד שוחזר מהגיבוי.";
+        /** מבנה 317: מסד פגום — האופן נפתח חדש, הפגום נשמר בצד, והגיבוי חוזר לרשימה "שחזור". */
+        public static final String DAMAGED_OPEN_NEW = "לפתוח את האופן חדש";
+
+        public static String damagedAsk(String mode, String list, String in) {
+            return "המסד של האופן \"" + mode + "\" פגום.\n\nהוא יישמר בצד כמו שהוא (בתיקיית הגיבויים), והאופן ייפתח חדש וריק. הגיבוי האחרון התקין "
+                    + "יחזור לרשימה חדשה בתוך \"" + list + "\" שבאופן \"" + in + "\" — משם אפשר להעתיק מה שצריך.";
+        }
         public static final String BACKUP_BAD = "הגיבוי הזה פגום או אינו שלם — אי אפשר לשחזר ממנו.";
-        public static final String BACKUP_CHANGED_WARN = "שימו לב: הקובץ הזה שונה מאז שנרשם. התוכנה תבדוק אותו לפני השחזור.";
-        public static final String KEPT_DAMAGED_INFO = "זה המסד הפגום, כפי שנשמר לפני שחזור. ממנו לא משחזרים — הוא נשמר רק כדי שלא יאבד דבר.";
-        public static final String DAMAGED_HINT = "אפשר לשחזר מגיבוי: \"♻️ שחזור מגיבוי\". המסד הפגום יישמר קודם, כמו שהוא, בתיקיית הגיבויים.";
+        public static final String KEPT_DAMAGED_INFO = "זה המסד הפגום, כפי שנשמר בצד. ממנו לא מחזירים — הוא נשמר רק כדי שלא יאבד דבר.";
+        public static final String DAMAGED_HINT = "אפשר לפתוח את האופן חדש: המסד הפגום יישמר קודם, כמו שהוא, בתיקיית הגיבויים, והגיבוי האחרון התקין יחזור לרשימה \"שחזור\".";
 
         public static String backupsSub(int n, String newest) {
             return "עותק יומי כשיש שינוי, ולפני פעולות מוחקות · " + n + " קבצים · האחרון " + newest;
@@ -2956,22 +2968,6 @@ public final class Words {
 
         public static String kb(long bytes) {
             return ((bytes + 1023) / 1024) + " ק״ב";
-        }
-
-        public static String restoreQuestion(String label, int bl, long bi, int cl, long ci, boolean damaged) {
-            return "לשחזר מהגיבוי \"" + label + "\"?\n\nבגיבוי: " + Words.lists(bl) + " · " + Words.items((int) bi)
-                    + (damaged ? "\nעכשיו: המסד פגום. הוא יישמר כמו שהוא בתיקיית הגיבויים (\"פגום\")."
-                    : "\nעכשיו: " + Words.lists(cl) + " · " + Words.items((int) ci)
-                    + "\n\nהמסד הנוכחי יישמר קודם בתיקיית הגיבויים (\"לפני שחזור\").")
-                    + "\nמספרי זיהוי שכבר ניתנו לא יחזרו.";
-        }
-
-        public static String restoreFailed(String why) {
-            return "השחזור לא נעשה: " + why + "\nהמסד לא השתנה.";
-        }
-
-        public static String backupBeforeFailed(String why) {
-            return "הגיבוי לפני הפעולה נכשל: " + why;
         }
 
         public static String importBackupFailed(String why) {

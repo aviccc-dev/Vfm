@@ -1985,7 +1985,59 @@ final class DbCmdTests {
                                         && !back316[0].isEmpty() && in316[1] && !db316.contains("static Backups.Entry resume(") && !db316.contains("Backups.swap(")
                                         && !dsc316.contains("offerRestoreIfEmpty") && dsc316.contains("DbVerbsUi.offerLost(this, mode);")
                                         && Words.DbCmd.modeReturnWill("א", "ב").contains("בתוך \"ב\"") && Words.Db.lostOffer("א", "ב", "ג", "ד").contains("נפתח חדש"));
-                        go("המשך ()\nבטל שחזור \"" + back316[0] + "\"\nבטל אופן \"" + m316 + "\"\n", here, vars, lib);
+                        go("המשך ()\nבטל שחזור \"" + back316[0] + "\"\n", here, vars, lib);
+                        // מבנה 317 (המשתמש, 28.11.2026: "כן" — במסד פגום): "צור אופן" על אופן שהמסד שלו פגום — הפגום נשמר בצד, האופן נפתח חדש,
+                        // ועם /מגיבוי הגיבוי האחרון התקין חוזר לרשימה "שחזור"
+                        go("המשך ()\nאופן \"" + m316 + "\"\nצור רשימה \"לפני הפגם 317\" /בלי-לפתוח\nגבה\nאופן \"" + m282 + "\"\n", here, vars, lib);
+                        File f317 = Db.dbFile(Db.app, m316);
+                        new File(f317.getPath() + "-wal").delete();
+                        java.io.RandomAccessFile raf = new java.io.RandomAccessFile(f317, "rw");
+                        try {
+                            raf.seek(16);
+                            int page = ((raf.read() & 0xff) << 8) | (raf.read() & 0xff);
+                            if (page == 1) page = 65536;
+                            raf.seek(page);
+                            byte[] junk = new byte[page];
+                            new java.util.Random(317).nextBytes(junk);
+                            raf.write(junk);
+                        } finally {
+                            raf.close();
+                        }
+                        f317.setLastModified(f317.lastModified() + 2000);
+                        int st317 = Db.dbState(Db.app, m316);
+                        String ok317 = String.valueOf(Db.dbState(Db.app, m282));
+                        Batch.Plan p317 = Batch.plan("צור אופן \"" + m316 + "\" /מגיבוי\n", here, vars, lib);
+                        String d317 = p317.steps.isEmpty() ? "" : String.valueOf(p317.steps.get(0).describe);
+                        String s317 = String.valueOf(go("המשך ()\nצור אופן \"" + m316 + "\" /מגיבוי\n", here, vars, lib));
+                        boolean kept317 = false;
+                        for (Backups.Entry e : Db.backupsOf(Db.app, m316).list()) if (Backups.DAMAGED.equals(e.kind)) kept317 = true;
+                        final String[] back317 = {""};
+                        Db.read(Db.app, DbRestore.MODE, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) {
+                                long root = DbRestore.root(st, false);
+                                if (root != 0) for (Store.Member mm : st.members(root))
+                                    if (mm.item.name.startsWith(m316 + " ") && DbPaths.find(st, DbRestore.MODE,
+                                            java.util.Arrays.asList(DbRestore.LIST, mm.item.name, "לפני הפגם 317")) != 0) back317[0] = mm.item.name;
+                                return null;
+                            }
+                        });
+                        Db.read(Db.app, m316, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) {
+                                in316[2] = DbPaths.home(st) != 0 && st.lists().size() == 1;
+                                return null;
+                            }
+                        });
+                        String dsc317 = Files.readUtf8(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/DbScreen.java"));
+                        o.check("מבנה 317: אופן שהמסד שלו פגום — \"צור אופן … /מגיבוי\": " + d317 + " ← " + s317 + "; הפגום נשמר בצד, האופן חדש וריק, "
+                                        + "והגיבוי חזר לרשימה בתוך \"שחזור\" (" + back317[0] + "); מסך המסד — דרך המנהל, ואינו מחליף מסד בעצמו",
+                                st317 == Db.DB_DAMAGED && ok317.equals(String.valueOf(Db.DB_OK)) && !p317.blocked()
+                                        && d317.equals(Words.DbCmd.modeDamagedWill(m316, true, DbRestore.LIST)) && s317.contains(Words.DbCmd.modeDamagedDone(m316))
+                                        && s317.contains("הוחזר לרשימה") && kept317 && !back317[0].isEmpty() && in316[2]
+                                        && Db.dbState(Db.app, m316) == Db.DB_OK && !Db.takeLost(m316)
+                                        && dsc317.contains("Manager.onVerbLine(line,") && dsc317.contains("Verbs.FROM_BACKUP;")
+                                        && !dsc317.contains("Backups.swap(") && !dsc317.contains("Backups.build(") && !dsc317.contains("keepDamaged(")
+                                        && !dsc317.contains("restoreRun(") && Words.Db.damagedAsk("א", "ב", "ג").contains("יישמר בצד"));
+                        go("המשך ()\nבטל שחזור \"" + back317[0] + "\"\nבטל אופן \"" + m316 + "\"\n", here, vars, lib);
                     }
                     // מבנה 312: הניקוי — "בטל שחזור" לכל מה שחזר (האופן "שמור לתוכנה" נשאר, כמובן); והרשימה "שחזור" נשארת, ריקה
                     String c312 = String.valueOf(go("המשך ()\nבטל שחזור \"" + r309.list + "\"\nבטל שחזור \"" + r309.list + " (2)\"\nבטל שחזור \""

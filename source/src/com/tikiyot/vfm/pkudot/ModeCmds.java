@@ -21,17 +21,6 @@ final class ModeCmds {
      * מהשורה הזו: שורת "אופן" שאחריה עובדת, על מסד ריק בזיכרון. המשתמש (על הבדיקות): "סתם מצטבר שם שאריות".
      */
     /** מבנה 123: במסד של האופן יש רשימות (או רשימות חכמות) ואין בית. */
-    static boolean noHome(String mode) {
-        try {
-            return Db.read(Db.app, mode, new Db.Use<Boolean>() {
-                @Override public Boolean run(SqlStore s) { return DbPaths.home(s) == 0 && !(s.lists().isEmpty() && s.smarts().isEmpty()); }
-            });
-        } catch (Throwable t) {
-            Log.e("DbListCmd.noHome", t);
-            return false;
-        }
-    }
-
     static void planMode(final Batch.Step s, String raw, final boolean fromBackup, Sim sim) {
         final String name = raw == null ? "" : raw.trim();
         if (name.isEmpty() || !name.equals(Names.cleanName(name).replaceAll("[:*?\"<>|\n\t]", " ").trim())) {
@@ -42,9 +31,41 @@ final class ModeCmds {
         s.target = name;
         // מבנה 47: אופן ש"בטל אופן" שלפני ביטל — אינו "קיים" (עד כאן: "צור אופן" אחריו לא עשה דבר, ו"אופן" אחריהם נכשל בתכנון)
         if ((Db.dbModes(Db.app).contains(name) && !sim.dropped.contains(name)) || sim.created.contains(name)) {
+            final int state = sim.created.contains(name) ? Db.DB_OK : Db.dbState(Db.app, name);
+            // מבנה 317 (המשתמש, 28.11.2026: "כן"): המסד של האופן פגום — "צור אופן" מתקן: הקובץ הפגום נשמר בצד, והאופן נפתח חדש וריק;
+            // עם /מגיבוי — הגיבוי האחרון התקין חוזר גם לרשימה "שחזור". עד כאן: רק מסך המסד, שהחליף את המסד בגיבוי במקומו.
+            if (state == Db.DB_DAMAGED) {
+                MemStore fresh = new MemStore(IdCounter.memory());
+                DbPaths.ensureHome(fresh);
+                sim.dbs.put(name, fresh);
+                if (fromBackup) sim.dbs.remove(DbRestore.MODE);
+                s.describe = Words.DbCmd.modeDamagedWill(name, fromBackup, DbRestore.LIST);
+                s.op = new ListCmd.Op() {
+                    @Override public String run(Library lib) {
+                        try {
+                            Db.setDamagedAside(Db.app, name);
+                        } catch (Throwable t) {
+                            Log.e("ModeCmds: damaged aside", t);
+                            DbListCmd.lastFailed = true;
+                            return Words.Db.failed(String.valueOf(t.getMessage()));
+                        }
+                        if (Db.prepare(Db.app, name, Reserved.FILES) == 0) {
+                            DbListCmd.lastFailed = true;
+                            return Words.DbCmd.modeFailed(name);
+                        }
+                        Db.takeLost(name);
+                        String said = Words.DbCmd.modeDamagedDone(name);
+                        if (!fromBackup) return said + Words.DbCmd.modeBackupLeft(name, DbRestore.LIST);
+                        DbRestore.Res r = DbRestore.toList(Db.app, name, null, Reserved.FILES);
+                        if (!r.ok) DbListCmd.lastFailed = true;
+                        return said + " · " + r.text;
+                    }
+                };
+                return;
+            }
             // מבנה 123: אופן שיש במסד שלו רשימות ואין בו בית (מבנה 56) — "צור אופן" מתקן: הבית נוצר, והרשימות נכנסות אליו. עד כאן
             // תיקן רק תפריט האופנים שבמסך, בעצמו. מסד ריק — לא נוגעים.
-            if (!sim.created.contains(name) && noHome(name)) {
+            if (state == Db.DB_NO_HOME) {
                 s.describe = Words.Cmd.modeRepairWill(name);
                 s.op = new ListCmd.Op() {
                     @Override public String run(Library lib) {

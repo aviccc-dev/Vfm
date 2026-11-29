@@ -252,6 +252,38 @@ final class Db {
         return all.isEmpty() ? null : all.get(0);
     }
 
+    /** מבנה 317: מה מצב המסד של אופן קיים — תקין · יש בו רשימות ואין בית (מבנה 56) · פגום (לא נפתח). קריאה אחת. */
+    static final int DB_OK = 0, DB_NO_HOME = 1, DB_DAMAGED = 2;
+
+    static int dbState(android.content.Context c, String mode) {
+        try {
+            return read(c, mode, new Use<Integer>() {
+                @Override public Integer run(SqlStore s) {
+                    return DbPaths.home(s) == 0 && !(s.lists().isEmpty() && s.smarts().isEmpty()) ? DB_NO_HOME : DB_OK;
+                }
+            });
+        } catch (SqlStore.Damaged d) {
+            return DB_DAMAGED;
+        } catch (Throwable t) {
+            Log.e("Db.dbState", t);
+            return DB_OK;
+        }
+    }
+
+    /**
+     * מבנה 317 (המשתמש, 28.11.2026: "כן" — במסד פגום: הקובץ הפגום נשמר בצד, האופן נפתח ריק, והגיבוי חוזר ל"שחזור"): המסד הפגום
+     * נשמר כמו שהוא בתיקיית הגיבויים (keepDamaged), ורק אז יוצא ממקומו. לא נשמר — לא נמחק. מי שקורא — פותח אחר כך אופן חדש (prepare).
+     */
+    static void setDamagedAside(android.content.Context c, String mode) throws java.io.IOException {
+        String no = Permit.check(Permit.DB, PERMIT_WRAPPERS);
+        if (no != null) throw new java.io.IOException(no);
+        File db = dbFile(c, mode);
+        backupsOf(c, mode).keepDamaged(db, System.currentTimeMillis());
+        for (String x : new String[]{"", "-wal", "-shm", "-journal"}) new File(db.getPath() + x).delete();
+        if (db.isFile()) throw new java.io.IOException("the damaged database could not be removed");
+        Log.i("מסד פגום נשמר בצד ויצא ממקומו: " + mode);
+    }
+
     /** מבנה 316: אופנים שנפתחו חדשים בזמן שנשארו להם גיבויים (setup) — עד שמישהו הציע להחזיר (פעם אחת). */
     private static final java.util.Set<String> LOST = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
 
