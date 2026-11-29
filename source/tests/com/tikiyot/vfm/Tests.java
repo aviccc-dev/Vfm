@@ -4179,7 +4179,8 @@ public final class Tests {
         check("מבנה 48: /מגיבוי ב\"צור אופן\" — נקרא, והשם בלי המתג", m48.error == null && m48.fromBackup && Verbs.K_MODE.equals(m48.kind) && "ישן".equals(m48.arg));
         check("מבנה 48: בלי המתג — כמו קודם", !Verbs.parse("צור אופן \"ישן\"").fromBackup && Verbs.parse("צור אופן \"ישן\"").error == null);
         eq("מבנה 48: /מגיבוי בפועל אחר — שגיאה", Words.Verb.FROM_BACKUP_ONLY, Verbs.parse("צור רשימה \"א\" /מגיבוי").error);
-        check("מבנה 48: ההודעה בקובץ פקודות אומרת את שתי הדרכים", Words.DbCmd.modeHasBackup("ישן").contains(Verbs.FROM_BACKUP) && Words.DbCmd.modeHasBackup("ישן").contains("בשם אחר"));
+        check("מבנה 316 (במקום 48): ההודעה בקובץ פקודות אומרת שנשאר גיבוי, ואיך מחזירים אותו לרשימה \"שחזור\"",
+                Words.DbCmd.modeBackupLeft("ישן", "שחזור").contains("שחזר גיבוי \"ישן\"") && Words.DbCmd.modeWillHasBackup("ישן").contains("נשאר גיבוי"));
         // מבנה 47: התיקייה של תוסף — תמיד בתוך "נתוני תוספים", גם כששם התוסף הוא ".." או ריק
         File base47 = new File(Paths.dbData(), Lab.DATA_DIR);
         check("מבנה 47: תוסף ששמו \"..\" — התיקייה שלו בתוך \"נתוני תוספים\", לא מעליה", base47.equals(Lab.dataDir("..").getParentFile())

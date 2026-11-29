@@ -651,12 +651,13 @@ public final class Words {
          * מבנה 48 — המשתמש (14.11.2026), על יצירת אופן בשם שנשאר לו גיבוי: "להודיע שקיים גיבוי של אופן באותו שם. האם להמשיך את
          * האופן הישן מהגיבוי, או לפתוח בשם אחר."
          */
-        public static final String HAS_BACKUP_TITLE = "קיים גיבוי של אופן בשם הזה", RESUME = "להמשיך מהגיבוי", OTHER_NAME = "שם אחר",
-                RESUMING = "משחזר את האופן מהגיבוי…";
-        public static String hasBackup(String name, String when) {
-            return "לאופן \"" + name + "\" נשאר גיבוי מ־" + when + ".\n\nלהמשיך את האופן הישן מהגיבוי, או לפתוח אופן בשם אחר?";
+        /** מבנה 316: האופן נפתח חדש; הגיבוי — רק לרשימה "שחזור". */
+        public static final String HAS_BACKUP_TITLE = "קיים גיבוי של אופן בשם הזה", RESUME = "לפתוח ולהחזיר", ONLY_OPEN = "רק לפתוח",
+                RESUMING = "פותח את האופן ומחזיר את הגיבוי…";
+        public static String hasBackup(String name, String when, String list, String in) {
+            return "לאופן \"" + name + "\" נשאר גיבוי מ־" + when + ".\n\nהאופן ייפתח חדש וריק. להחזיר גם את הגיבוי — לרשימה חדשה בתוך \"" + list
+                    + "\" שבאופן \"" + in + "\"? משם אפשר להעתיק מה שצריך.";
         }
-        public static String resumed(String name, String when) { return "האופן \"" + name + "\" ממשיך מהגיבוי של " + when; }
     }
 
     // ---------- אריזה ושליחה (116, 117) ----------
@@ -2708,16 +2709,17 @@ public final class Words {
         }
 
         /** מבנה 48: בקובץ פקודות אין את מי לשאול — השורה נכשלת ואומרת את שתי הדרכים. */
-        public static String modeHasBackup(String n) {
-            return "קיים גיבוי של אופן בשם \"" + n + "\". להמשיך אותו מהגיבוי — צור אופן \"" + n + "\" /מגיבוי; אופן חדש — בשם אחר";
+        /** מבנה 316: "צור אופן" בשם שנשאר לו גיבוי — האופן נפתח חדש; הגיבוי חוזר רק לרשימה "שחזור". */
+        public static String modeWillHasBackup(String n) {
+            return "ייווצר אופן חדש: \"" + n + "\" (מסד ריק עם בית). נשאר גיבוי של אופן בשם הזה — הוא לא נכנס לאופן";
         }
 
-        public static String modeResumeWill(String n) {
-            return "האופן \"" + n + "\" ימשיך מהגיבוי האחרון שלו";
+        public static String modeReturnWill(String n, String list) {
+            return "ייווצר אופן חדש: \"" + n + "\", והגיבוי האחרון של אופן בשם הזה יוחזר לרשימה חדשה בתוך \"" + list + "\"";
         }
 
-        public static String modeNoGoodBackup(String n) {
-            return "לאופן \"" + n + "\" אין גיבוי תקין להמשיך ממנו — לא נוצר";
+        public static String modeBackupLeft(String n, String list) {
+            return " · נשאר גיבוי של אופן בשם הזה. להחזיר אותו לרשימה \"" + list + "\": שחזר גיבוי \"" + n + "\"";
         }
 
         public static final String EDIT = "✎ עריכה", ICON = "צלמית",
@@ -2892,11 +2894,12 @@ public final class Words {
             return "הפעולה נכשלה: " + why;
         }
 
-        public static final String EMPTY_TITLE = "המסד ריק", EMPTY_RESTORE = "לשחזר", EMPTY_NOT_NOW = "לא עכשיו";
+        /** מבנה 316: אופן שנפתח חדש בזמן שנשאר לו גיבוי (למשל אחרי התקנה מחדש) — מציעים להחזיר לרשימה "שחזור". */
+        public static final String LOST_TITLE = "נמצא גיבוי של האופן", EMPTY_NOT_NOW = "לא עכשיו";
 
-        public static String emptyRestore(String mode, String when) {
-            return "המסד של האופן \"" + mode + "\" ריק (אולי אחרי התקנה מחדש), ונמצא גיבוי תקין מ־" + when
-                    + ". לשחזר ממנו? לפני ההחלפה יוצג מה יש בו.";
+        public static String lostOffer(String mode, String when, String list, String in) {
+            return "האופן \"" + mode + "\" נפתח חדש (אולי אחרי התקנה מחדש), ונמצא גיבוי שלו מ־" + when + ".\n\nלהחזיר אותו לרשימה חדשה בתוך \""
+                    + list + "\" שבאופן \"" + in + "\"? משם אפשר להעתיק מה שצריך.";
         }
         public static final String BACK_TO_LIST = "↩ חזרה לרשימה", ADDING_FILES = "הוספת קבצים לרשימה. אחרי הבחירה — חוזרים אליה.";
         public static final String COPY_REPORT = "📋 העתקה";

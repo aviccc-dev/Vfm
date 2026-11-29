@@ -220,9 +220,10 @@ final class Db {
     static void setup(android.content.Context c, Store store, String mode, Runnable systemFiles) {
         try {
             if (DbPaths.home(store) != 0) return;
-            // שמירה על הנתונים: מסד ריק שיש לאופן שלו גיבויים — אולי המסד אבד; לא ממלאים אותו, כדי שההצעה לשחזר מגיבוי
-            // (offerRestoreIfEmpty, במסך המסד) תופיע ולא תיחסם.
-            if (!Db.backupsOf(c, mode).list().isEmpty()) return;
+            // מבנה 316 (המשתמש, 25.11.2026: "ורק לשם. גם אם אופן שלם נמחק — משחזרים… ומשם יעתיק להיכן שרוצה"): מסד ריק שיש
+            // לאופן שלו גיבויים (אבד — למשל התקנה מחדש) — נפתח חדש כמו כל אופן, ונרשם ב־LOST: המסך מציע להחזיר את הגיבוי
+            // לרשימה "שחזור". עד כאן: לא מילאו אותו, והציעו להחליף אותו בגיבוי.
+            if (store.lists().isEmpty() && store.smarts().isEmpty() && !Db.backupsOf(c, mode).list().isEmpty()) LOST.add(mode);
             if (mode.equals(DbExamples.MODE)) {
                 DbExamples.files(DbExamples.asset(c, DbExamples.ASSET_DEMO), systemFiles);
                 DbExamples.install(store, DbExamples.asset(c, DbExamples.ASSET), Environment.getExternalStorageDirectory().getAbsolutePath());
@@ -232,7 +233,7 @@ final class Db {
         }
     }
 
-    // --- מבנה 48: יצירת אופן בשם שנשאר לו גיבוי ---
+    // --- מבנה 48: יצירת אופן בשם שנשאר לו גיבוי --- (מבנה 316: האופן נפתח חדש; הגיבוי חוזר רק לרשימה "שחזור" — DbRestore)
     // המשתמש (14.11.2026): "להודיע שקיים גיבוי של אופן באותו שם. האם להמשיך את האופן הישן מהגיבוי, או לפתוח בשם אחר."
     // עד כאן: prepare יצר קובץ מסד ריק, setup לא מילא אותו (כדי לא להסתיר את הגיבויים), והמשתמש קיבל "לא נוצר" — על אופן
     // שנוצר. ואופן חדש באותו שם היה מערבב את הגיבויים שלו עם של הישן (תיקיית הגיבויים — לפי שם האופן).
@@ -251,32 +252,12 @@ final class Db {
         return all.isEmpty() ? null : all.get(0);
     }
 
-    /**
-     * ממשיכים אופן מהגיבוי האחרון התקין שלו: נבנה בצד ונבדק (Backups.build — כמו השחזור שבמסך המסד), ורק אז נכנס למקומו.
-     * רק לאופן שאין לו מסד — מסד קיים לא נדרס כאן. מחזיר את הגיבוי שממנו שוחזר; null — אין גיבוי תקין (ושום דבר לא נוצר).
-     * יקר (קורא ובודק גיבויים) — רק כשבאמת ממשיכים.
-     */
-    static Backups.Entry resume(android.content.Context c, String mode) throws java.io.IOException {
-        File db = dbFile(c, mode);
-        if (db.isFile()) throw new java.io.IOException("the mode already has a database");
-        Backups bk = backupsOf(c, mode);
-        for (Backups.Entry e : bk.list()) {
-            int st = bk.verify(e);
-            if (st != Backups.OK && st != Backups.OK_UNRECORDED) continue;
-            File built = new File(db.getPath() + ".restore");
-            Backups.build(e.file, built, new IdCounter(counterFile()), e.content);
-            Backups.swap(built, db);
-            Log.i("אופן ממשיך מגיבוי: " + mode + " ← " + e.name);
-            try {                                                               // מבנה 54: גיבוי של מסד בלי בית — הבית נוצר, ומה שהיה מחוצה לו נכנס אליו
-                write(c, mode, null, new Use<Long>() {
-                    @Override public Long run(SqlStore s) { return DbPaths.homeWithOrphans(s); }
-                });
-            } catch (Throwable t) {
-                Log.e("Db.resume: home", t);
-            }
-            return e;
-        }
-        return null;
+    /** מבנה 316: אופנים שנפתחו חדשים בזמן שנשארו להם גיבויים (setup) — עד שמישהו הציע להחזיר (פעם אחת). */
+    private static final java.util.Set<String> LOST = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+
+    /** האופן נפתח חדש ונשאר לו גיבוי, ועוד לא הוצע להחזיר אותו? — ומוחק את הרישום. */
+    static boolean takeLost(String mode) {
+        return LOST.remove(mode);
     }
 
     /**

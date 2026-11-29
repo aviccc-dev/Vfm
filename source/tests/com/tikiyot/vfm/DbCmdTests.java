@@ -79,6 +79,7 @@ final class DbCmdTests {
             Map<String, String> names = new java.util.HashMap<String, String>();
             names.put("TEST_MODE", TEST_MODE);
             names.put("BK_MODE", "בדיקת המשך מגיבוי");
+            names.put("MENUS_MODE", Db.MENUS_MODE);                              // מבנה 316
             names.put("BK_DIR", "%" + Syntax.V_INTERNAL + "%\\" + Paths.DB_DIR + "\\" + Backups.DIR + "\\בדיקת המשך מגיבוי");
             int all = 0;
             // מה שלא רץ כאן, ולמה. קבוצה חדשה בתוסף שאינה כאן — רצה; ואם אינה יכולה לרוץ במחשב, הבנייה נעצרת עד שרושמים אותה כאן.
@@ -1148,7 +1149,7 @@ final class DbCmdTests {
                         String ui118 = Files.readUtf8(new File(src, "src/com/tikiyot/vfm/masachim/rechivim/DbVerbsUi.java"));
                         String ds117 = Files.readUtf8(new File(src, "src/com/tikiyot/vfm/masachim/DbScreen.java"));
                         o.check("מבנה 118: \"אופן חדש\" מהמסך — השורה \"צור אופן\" דרך המנהל: נוצר (" + s118 + "); קיים — בלי כתיבה; השומר — המסך אינו יוצר אופן ואינו ממשיך מגיבוי בעצמו",
-                                w118 && !n118.failed && made118 && noWrite118 && !ui118.contains("Db.prepare(") && !ui118.contains("Db.resume("));
+                                w118 && !n118.failed && made118 && noWrite118 && !ui118.contains("Db.prepare(") && !ui118.contains("DbRestore.toList("));
                         o.check("מבנה 117: ➕ ← \"קבצים מתיקייה / מחיפוש\" (מסך המסד) — דרך המנהל, לא כתיבה ישירה",
                                 !ds117.contains("DbFiles.add(") && ds117.contains("DbVerbsUi.addToList("));
                     }
@@ -1920,13 +1921,72 @@ final class DbCmdTests {
                     // מבנה 311: מהמסך — נגיעה בגיבוי: "שחזר גיבוי "<אופן>" "" "<הקובץ>"" דרך המנהל; מסך המסד אינו מחזיר בעצמו
                     Manager.Act a311 = Manager.onRestoreBackup(m282, e309.name, here, vars, lib);
                     String s311 = a311.error() != null ? a311.error() : a311.say(lib);
+                    String ui311 = Files.readUtf8(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/rechivim/DbVerbsUi.java"));
                     String ds311 = Files.readUtf8(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/DbScreen.java"));
                     o.check("מבנה 311: נגיעה בגיבוי במסך המסד — דרך המנהל, לרשימה חדשה באופן \"שחזור\" (" + s311 + "); המסך רק שואל, ממתין ומראה",
                             a311.error() == null && s311.contains("לרשימה \"" + r309.list + " (3)\"") && s311.contains("לא השתנו")
-                                    && ds311.contains("restoreToList(all.get(i), states[i]);") && ds311.contains("Manager.onRestoreBackup(m, e.name,")
+                                    && ds311.contains("restoreToList(all.get(i), states[i]);") && ds311.contains("DbVerbsUi.returnBackup(DbScreen.this, m, e.name);")
+                                    && ui311.contains("Manager.onRestoreBackup(mode, file,") && !ui311.contains("DbRestore.toList") && !ui311.contains("DbRestore.drop")
                                     && !ds311.contains("DbRestore.toList") && !ds311.contains("DbRestore.drop")
                                     && Words.Db.restoreToListAsk("א", "ב", "ג", "ד").contains("האופן \"א\" לא ישתנה")
                                     && Words.Db.restoreToListAsk("א", "ב", "ג", "ד").contains("בתוך \"ג\" שבאופן \"ד\""));
+                    // מבנה 316 (המשתמש, 25.11.2026: "ורק לשם. גם אם אופן שלם נמחק — משחזרים… ומשם יעתיק להיכן שרוצה"): אופן שהמסד שלו
+                    // אבד ונשארו לו גיבויים — נפתח חדש וריק; הגיבוי חוזר רק לרשימה "שחזור" (/מגיבוי, או "שחזר גיבוי"); המסך מציע פעם אחת
+                    {
+                        final String m316 = "בדיקת 316";
+                        go("המשך ()\nצור אופן \"" + m316 + "\"\nאופן \"" + m316 + "\"\nצור רשימה \"הייתה 316\" /בלי-לפתוח\nגבה\nאופן \"" + m282 + "\"\n", here, vars, lib);
+                        Runnable lose316 = new Runnable() {
+                            @Override public void run() {
+                                File db = Db.dbFile(Db.app, m316);
+                                for (String x : new String[]{"", "-wal", "-shm", "-journal"}) new File(db.getPath() + x).delete();
+                            }
+                        };
+                        lose316.run();                                                   // המסד אבד; הגיבויים נשארו
+                        int st316 = Db.modeState(Db.app, m316);
+                        Batch.Plan p316 = Batch.plan("צור אופן \"" + m316 + "\"\n", here, vars, lib);
+                        String plain316 = String.valueOf(go("המשך ()\nצור אופן \"" + m316 + "\"\n", here, vars, lib));
+                        final boolean[] in316 = new boolean[4];
+                        Db.read(Db.app, m316, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) {
+                                in316[0] = DbPaths.home(st) != 0 && DbPaths.find(st, m316, java.util.Arrays.asList("הייתה 316")) == 0;
+                                return null;
+                            }
+                        });
+                        boolean taken316 = Db.takeLost(m316);                            // השורה אמרה בעצמה — אין מה להציע
+                        lose316.run();
+                        long h316 = Db.prepare(Db.app, m316, Reserved.FILES);            // כמו בפתיחה של התוכנה: נפתח חדש, ונרשם להצעה
+                        boolean lost316 = Db.takeLost(m316), once316 = !Db.takeLost(m316);
+                        lose316.run();
+                        String sw316 = String.valueOf(go("המשך ()\nצור אופן \"" + m316 + "\" /מגיבוי\n", here, vars, lib));
+                        final String[] back316 = {""};
+                        Db.read(Db.app, DbRestore.MODE, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) {
+                                long root = DbRestore.root(st, false);
+                                if (root != 0) for (Store.Member mm : st.members(root))
+                                    if (mm.item.name.startsWith(m316 + " ") && DbPaths.find(st, DbRestore.MODE,
+                                            java.util.Arrays.asList(DbRestore.LIST, mm.item.name, "הייתה 316")) != 0) back316[0] = mm.item.name;
+                                return null;
+                            }
+                        });
+                        Db.read(Db.app, m316, new Db.Use<Void>() {
+                            @Override public Void run(SqlStore st) {
+                                in316[1] = DbPaths.home(st) != 0 && DbPaths.find(st, m316, java.util.Arrays.asList("הייתה 316")) == 0;
+                                return null;
+                            }
+                        });
+                        String db316 = Files.readUtf8(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/chomer/masad/Db.java"));
+                        String dsc316 = Files.readUtf8(new File(System.getProperty("vfm.src"), "src/com/tikiyot/vfm/masachim/DbScreen.java"));
+                        o.check("מבנה 316: אופן שהמסד שלו אבד ונשאר לו גיבוי — \"צור אופן\" פותח אותו חדש וריק, ואומר שנשאר גיבוי (" + plain316
+                                        + "); עם /מגיבוי — הגיבוי חוזר לרשימה חדשה בתוך \"שחזור\" (" + back316[0] + "), והאופן עצמו ריק; בפתיחה של התוכנה — נפתח "
+                                        + "חדש ונרשם להצעה, פעם אחת; אין עוד המשך של אופן מהגיבוי במקומו",
+                                st316 == Db.MODE_HAS_BACKUP && !p316.blocked() && plain316.contains(Words.DbCmd.modeCreated(m316))
+                                        && plain316.contains(Words.DbCmd.modeBackupLeft(m316, DbRestore.LIST).trim()) && in316[0] && !taken316
+                                        && h316 != 0 && lost316 && once316 && sw316.contains(Words.DbCmd.modeCreated(m316)) && sw316.contains("הוחזר לרשימה")
+                                        && !back316[0].isEmpty() && in316[1] && !db316.contains("static Backups.Entry resume(") && !db316.contains("Backups.swap(")
+                                        && !dsc316.contains("offerRestoreIfEmpty") && dsc316.contains("DbVerbsUi.offerLost(this, mode);")
+                                        && Words.DbCmd.modeReturnWill("א", "ב").contains("בתוך \"ב\"") && Words.Db.lostOffer("א", "ב", "ג", "ד").contains("נפתח חדש"));
+                        go("המשך ()\nבטל שחזור \"" + back316[0] + "\"\nבטל אופן \"" + m316 + "\"\n", here, vars, lib);
+                    }
                     // מבנה 312: הניקוי — "בטל שחזור" לכל מה שחזר (האופן "שמור לתוכנה" נשאר, כמובן); והרשימה "שחזור" נשארת, ריקה
                     String c312 = String.valueOf(go("המשך ()\nבטל שחזור \"" + r309.list + "\"\nבטל שחזור \"" + r309.list + " (2)\"\nבטל שחזור \""
                             + r309.list + " (3)\"\n", here, vars, lib));

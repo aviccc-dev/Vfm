@@ -381,8 +381,9 @@ final class DbVerbsUi {
     }
 
     /**
-     * יצירת אופן מהמסך. המשתמש (14.11.2026): "להודיע שקיים גיבוי של אופן באותו שם. האם להמשיך את האופן הישן מהגיבוי, או לפתוח
-     * בשם אחר." אין גיבוי — נוצר כרגיל. (עד כאן: נוצר מסד ריק, והמשתמש קיבל "אין בית במסד הזה".)
+     * יצירת אופן מהמסך. מבנה 316 (המשתמש, 25.11.2026: "גיבוי יחזור רק לאופן שחזור… ורק לשם. גם אם אופן שלם נמחק"): נשאר גיבוי
+     * בשם הזה — האופן נפתח חדש בכל מקרה; שואלים רק אם להחזיר גם את הגיבוי לרשימה "שחזור". (מבנה 48, 14.11: "להמשיך את האופן
+     * הישן מהגיבוי, או לפתוח בשם אחר" — הוחלף.) אין גיבוי — נוצר כרגיל.
      */
     static void createMode(final Activity a, final String name, final ModeReady ready) {
         if (Db.modeState(a, name) != Db.MODE_HAS_BACKUP) {
@@ -392,14 +393,58 @@ final class DbVerbsUi {
         }
         Backups.Entry last = Db.lastBackup(a, name);
         new android.app.AlertDialog.Builder(a).setTitle(Words.WorkModes.HAS_BACKUP_TITLE)
-                .setMessage(Words.WorkModes.hasBackup(name, last == null ? "" : Db.when(last)))
+                .setMessage(Words.WorkModes.hasBackup(name, last == null ? "" : Db.when(last), DbRestore.LIST, DbRestore.MODE))
                 .setPositiveButton(Words.WorkModes.RESUME, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int w) { resumeMode(a, name, ready); }
                 })
-                .setNegativeButton(Words.WorkModes.OTHER_NAME, new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int w) { askModeName(a, ready); }
+                .setNegativeButton(Words.WorkModes.ONLY_OPEN, new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int w) {
+                        long h = modeHome(a, name);
+                        if (h != 0) ready.open(name, h);
+                    }
                 })
                 .setNeutralButton(Words.CANCEL, null).show();
+    }
+
+    /**
+     * מבנה 311, 316: גיבוי (file — שם הקובץ; ריק — האחרון התקין) של אופן חוזר לרשימה חדשה בתוך "שחזור" — הפקודה "שחזר גיבוי", דרך
+     * המנהל. כאן: ההמתנה וההודעה.
+     */
+    static void returnBackup(final Activity a, String mode, String file) {
+        final Library lib = Library.get(a);
+        final Manager.Act act = Manager.onRestoreBackup(mode, file, Paths.work(), BatchUi.vars(a, Paths.work()), lib);
+        if (act.error() != null) {
+            Ui.toast(a, act.error());
+            return;
+        }
+        final android.app.AlertDialog wait = new android.app.AlertDialog.Builder(a).setMessage(Words.Db.RESTORE_TO_LIST_WAIT).setCancelable(false).show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final String text = act.say(lib);
+                a.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        wait.dismiss();
+                        if (a.isFinishing()) return;
+                        new android.app.AlertDialog.Builder(a).setMessage(text).setPositiveButton(Words.OK, null).show();
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /** מבנה 316: האופן נפתח חדש בזמן שנשאר לו גיבוי (Db.takeLost) — מציעים, פעם אחת, להחזיר אותו לרשימה "שחזור". */
+    static void offerLost(final Activity a, final String mode) {
+        if (mode == null || !Db.takeLost(mode)) return;
+        Backups.Entry last = Db.lastBackup(a, mode);
+        if (last == null) return;
+        new android.app.AlertDialog.Builder(a).setTitle(Words.Db.LOST_TITLE)
+                .setMessage(Words.Db.lostOffer(mode, Db.when(last), DbRestore.LIST, DbRestore.MODE))
+                .setPositiveButton(Words.Db.RESTORE_TO_LIST, new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int w) { returnBackup(a, mode, ""); }
+                })
+                .setNegativeButton(Words.Db.EMPTY_NOT_NOW, null).show();
     }
 
     /** מבנה 118: "צור אופן "<שם>"" (ועם /מגיבוי) — השורה, דרך המנהל. */
@@ -459,7 +504,7 @@ final class DbVerbsUi {
         });
     }
 
-    /** ממשיכים מהגיבוי — ברקע (קריאה ובדיקה של הגיבוי), ואז האופן נפתח. */
+    /** האופן נפתח חדש, והגיבוי חוזר ל"שחזור" — ברקע (קריאה ובדיקה של הגיבוי), ואז האופן נפתח. */
     private static void resumeMode(final Activity a, final String name, final ModeReady ready) {
         // מבנה 118: דרך המנהל — "צור אופן "<שם>" /מגיבוי", כמו בקובץ פקודות. כאן נשארים חלון ההמתנה וההודעה.
         final Library lib = Library.get(a);

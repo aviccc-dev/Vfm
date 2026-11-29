@@ -59,38 +59,33 @@ final class ModeCmds {
             s.describe = Words.DbCmd.modeExists(name);
             return;
         }
-        // מבנה 48 (המשתמש: "להודיע שקיים גיבוי של אופן באותו שם. האם להמשיך את האופן הישן מהגיבוי, או לפתוח בשם אחר"): בקובץ פקודות
-        // אין את מי לשאול — בלי /מגיבוי השורה היא שגיאה שאומרת את שתי הדרכים. אופן ששורה קודמת מבטלת — הגיבוי שלו ייווצר רק
-        // בהרצה, ולכן שם זה נבדק בהרצה.
+        // מבנה 316 (המשתמש, 25.11.2026: "גיבוי יחזור רק לאופן שחזור… ורק לשם. גם אם אופן שלם נמחק"): נשאר גיבוי של אופן בשם הזה —
+        // האופן נפתח חדש וריק, ונאמר שנשאר גיבוי; עם /מגיבוי — הגיבוי האחרון התקין חוזר גם לרשימה חדשה בתוך "שחזור". עד כאן
+        // (מבנה 48): בלי המתג — שגיאה, ועם המתג — האופן המשיך מהגיבוי במקומו. אופן ששורה קודמת מבטלת — נבדק בהרצה.
         final boolean has = !sim.dropped.contains(name) && Db.modeState(Db.app, name) == Db.MODE_HAS_BACKUP;
-        if (has && !fromBackup) { s.error = Words.DbCmd.modeHasBackup(name); return; }
         sim.dropped.remove(name);
         sim.created.add(name);
         MemStore m = new MemStore(IdCounter.memory());
         DbPaths.ensureHome(m);
         sim.dbs.put(name, m);
-        s.describe = has ? Words.DbCmd.modeResumeWill(name) : Words.DbCmd.modeWill(name);
+        if (has && fromBackup) sim.dbs.remove(DbRestore.MODE);
+        s.describe = !has ? Words.DbCmd.modeWill(name) : fromBackup ? Words.DbCmd.modeReturnWill(name, DbRestore.LIST) : Words.DbCmd.modeWillHasBackup(name);
         s.op = new ListCmd.Op() {
             @Override
             public String run(Library lib) {
                 int st = Db.modeState(Db.app, name);
                 if (st == Db.MODE_EXISTS) return Words.DbCmd.modeExists(name);
-                if (st == Db.MODE_HAS_BACKUP) {
-                    if (!fromBackup) { DbListCmd.lastFailed = true; return Words.DbCmd.modeHasBackup(name); }
-                    try {
-                        Backups.Entry e = Db.resume(Db.app, name);
-                        if (e != null) return Words.WorkModes.resumed(name, Db.when(e));
-                        DbListCmd.lastFailed = true;
-                        return Words.DbCmd.modeNoGoodBackup(name);
-                    } catch (Throwable t) {
-                        Log.e("DbListCmd.planMode: resume", t);
-                        DbListCmd.lastFailed = true;
-                        return Words.Db.failed(String.valueOf(t.getMessage()));
-                    }
+                if (Db.prepare(Db.app, name, Reserved.FILES) == 0) {
+                    DbListCmd.lastFailed = true;
+                    return Words.DbCmd.modeFailed(name);
                 }
-                if (Db.prepare(Db.app, name, Reserved.FILES) != 0) return Words.DbCmd.modeCreated(name);
-                DbListCmd.lastFailed = true;
-                return Words.DbCmd.modeFailed(name);
+                Db.takeLost(name);                                              // השורה אומרת בעצמה — המסך לא יציע שוב
+                String made = Words.DbCmd.modeCreated(name);
+                if (st != Db.MODE_HAS_BACKUP) return made;
+                if (!fromBackup) return made + Words.DbCmd.modeBackupLeft(name, DbRestore.LIST);
+                DbRestore.Res r = DbRestore.toList(Db.app, name, null, Reserved.FILES);
+                if (!r.ok) DbListCmd.lastFailed = true;
+                return made + " · " + r.text;
             }
         };
     }

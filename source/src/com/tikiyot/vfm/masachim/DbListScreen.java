@@ -149,6 +149,9 @@ public class DbListScreen extends ListScreen<Store.Member> implements Ui.Colors,
         Manager.boot();                                                        // מבנה 124: הרישום של פעולות המערכת — לפני כל פעולה כזו
         mode = getIntent().getStringExtra(EXTRA_MODE);
         listId = getIntent().getLongExtra(EXTRA_LIST, 0);
+        getWindow().getDecorView().post(new Runnable() {                      // מבנה 316: נפתח חדש ונשאר לו גיבוי — מציעים להחזיר ל"שחזור"
+            @Override public void run() { if (!isFinishing()) DbVerbsUi.offerLost(DbListScreen.this, mode); }
+        });
         sortBy = getIntent().getStringExtra(EXTRA_SORT);
         if (sortBy == null) sortBy = "";
         Db.currentMode = mode;                                                   // מ0.41: לפני שהשורות מצוירות — התפריטים של האופן הזה
